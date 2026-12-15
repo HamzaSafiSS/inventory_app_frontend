@@ -1,0 +1,176 @@
+/*
+ * Phase 3.2 Approved Design System Tokens
+ * Baseline: v1.0 — Approved Baseline (Phase 3.7)
+ * Stack: React 19 + TypeScript + Vite + Tailwind CSS v4
+ *
+ * All components must consume these semantic custom properties (or their
+ * mapped Tailwind @theme utilities in src/index.css) rather than raw hex values.
+ */
+
+:root {
+  /* Brand & Accent Colors */
+  --color-brand-primary: #11653c;
+  --color-brand-primary-hover: #0d5030;
+  --color-brand-primary-active: #093d24;
+  --color-brand-primary-tint: #ecf5f0;
+  --color-brand-primary-tint-border: #b7dfc8;
+  --color-brand-secondary: #1e293b;
+  --color-brand-secondary-hover: #0f172a;
+  --color-accent-teal: #0f766e;
+  --color-accent-teal-tint: #f0fdfa;
+
+  /* Backgrounds & Surfaces */
+  --color-bg-canvas: #f7f9f8;
+  --color-bg-portal: #ffffff;
+  --color-bg-subtle: #f1f5f3;
+  --color-surface-default: #ffffff;
+  --color-surface-hover: #f8fafc;
+  --color-surface-dark: #0f172a;
+
+  /* Text Colors */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #5c687a;
+  --color-text-inverse: #ffffff;
+  --color-text-inverse-muted: #cbd5e1;
+
+  /* Border & Divider Colors */
+  --color-border-subtle: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-control: #7b8797;
+
+  /* Semantic Status Colors */
+  --color-success-text: #166534;
+  --color-success-solid: #15803d;
+  --color-success-bg: #ecfdf3;
+  --color-success-border: #bbf7d0;
+
+  --color-warning-text: #92400e;
+  --color-warning-solid: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-error-text: #b91c1c;
+  --color-error-solid: #dc2626;
+  --color-error-solid-hover: #b91c1c;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+
+  --color-info-text: #1d4ed8;
+  --color-info-solid: #2563eb;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #bfdbfe;
+
+  /* Disabled State */
+  --color-disabled-bg: #f1f5f9;
+  --color-disabled-text: #64748b;
+  --color-disabled-border: #cbd5e1;
+
+  /* Typography Scale (sizes, line-heights, letter-spacing) */
+  --text-display-size: 1.875rem;      /* 30px */
+  --text-display-lh: 1.2;             /* 36px */
+  --text-display-ls: -0.025em;
+
+  --text-h1-size: 1.5rem;             /* 24px */
+  --text-h1-lh: 1.25;                 /* 30px */
+  --text-h1-ls: -0.02em;
+
+  --text-h2-size: 1.125rem;           /* 18px */
+  --text-h2-lh: 1.35;                 /* 24px */
+  --text-h2-ls: -0.015em;
+
+  --text-h3-size: 1rem;               /* 16px */
+  --text-h3-lh: 1.4;                  /* 22px */
+  --text-h3-ls: -0.01em;
+
+  --text-h4-size: 0.875rem;           /* 14px */
+  --text-h4-lh: 1.4;                  /* 20px */
+
+  --text-body-size: 0.875rem;         /* 14px */
+  --text-body-lh: 1.5;                /* 21px */
+
+  --text-body-sm-size: 0.8125rem;     /* 13px */
+  --text-body-sm-lh: 1.45;            /* 19px */
+
+  --text-caption-size: 0.75rem;       /* 12px */
+  --text-caption-lh: 1.4;             /* 17px */
+
+  --text-label-size: 0.8125rem;       /* 13px */
+  --text-label-lh: 1.35;              /* 18px */
+
+  --text-table-header-size: 0.75rem;  /* 12px */
+  --text-table-header-lh: 1.35;       /* 16px */
+  --text-table-header-ls: 0.03em;
+
+  --text-input-size: 0.875rem;        /* 14px desktop */
+  --text-input-mobile-size: 1rem;     /* 16px mobile (<768px) prevents Safari zoom */
+  --text-input-lh: 1.45;              /* 20px */
+
+  --text-button-size: 0.875rem;       /* 14px */
+  --text-button-sm-size: 0.8125rem;   /* 13px */
+  --text-button-lh: 1.25;
+
+  --text-kpi-size: 1.5rem;            /* 24px */
+  --text-kpi-lh: 1.2;
+  --text-kpi-ls: -0.02em;
+
+  /* Spacing Scale (4px Base Grid) */
+  --space-0: 0px;
+  --space-0-5: 0.125rem;              /* 2px */
+  --space-1: 0.25rem;                 /* 4px */
+  --space-2: 0.5rem;                  /* 8px */
+  --space-3: 0.75rem;                 /* 12px */
+  --space-4: 1rem;                    /* 16px */
+  --space-5: 1.25rem;                 /* 20px */
+  --space-6: 1.5rem;                  /* 24px */
+  --space-8: 2rem;                    /* 32px */
+  --space-10: 2.5rem;                 /* 40px */
+  --space-12: 3rem;                   /* 48px */
+
+  /* Focus Ring */
+  --shadow-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #11653c;
+
+  /* Control & Touch Dimensions */
+  --control-height-sm: 2rem;          /* 32px */
+  --control-height-md: 2.5rem;        /* 40px */
+  --control-height-lg: 2.75rem;       /* 44px */
+  --touch-target-min: 2.75rem;        /* 44px */
+
+  /* Table Density */
+  --table-row-standard: 3rem;         /* 48px */
+  --table-row-compact: 2.5rem;        /* 40px */
+
+  /* Iconography (lucide-react) */
+  --icon-stroke-width: 1.75;
+  --icon-size-xs: 0.875rem;           /* 14px */
+  --icon-size-sm: 1rem;               /* 16px */
+  --icon-size-md: 1.25rem;            /* 20px */
+  --icon-size-lg: 1.5rem;             /* 24px */
+  --icon-size-xl: 2.5rem;             /* 40px */
+
+  /* Layout Dimensions */
+  --layout-sidebar-width: 16rem;      /* 256px */
+  --layout-sidebar-collapsed: 4.5rem; /* 72px */
+  --layout-header-height: 4rem;       /* 64px */
+  --layout-max-workspace: 90rem;      /* 1440px */
+  --layout-max-portal: 75rem;         /* 1200px */
+  --layout-max-form-single: 42.5rem;  /* 680px */
+  --layout-max-form-split: 80rem;     /* 1280px */
+
+  /* Responsive Breakpoint Reference Values */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  /* Z-Index Layering */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-dropdown: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+

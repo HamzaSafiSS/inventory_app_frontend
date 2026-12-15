@@ -35,14 +35,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div
           role="alert"
-          className="mx-auto my-12 max-w-lg rounded-lg border border-red-200 bg-red-50 p-6 text-red-900 shadow-sm"
+          className="mx-auto my-12 max-w-lg rounded-lg border border-status-error-border bg-status-error-bg p-6 text-status-error-text shadow-sm"
         >
-          <h1 className="text-lg font-semibold">Something went wrong</h1>
-          <p className="mt-2 text-sm text-red-700">{this.state.errorMessage}</p>
+          <h1 className="text-lg font-semibold text-status-error-text">Something went wrong</h1>
+          <p className="mt-2 text-sm text-status-error-text">{this.state.errorMessage}</p>
           <button
             type="button"
             onClick={this.handleReset}
-            className="mt-4 rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+            className="mt-4 min-h-[var(--control-height-md)] rounded-md bg-status-error-solid px-4 py-2 text-sm font-medium text-ink-inverse hover:bg-status-error-solid-hover"
           >
             Try again
           </button>

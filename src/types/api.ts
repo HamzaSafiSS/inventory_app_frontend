@@ -1,23 +1,28 @@
+export interface ApiErrorDetail {
+  code?: string;
+  field?: string;
+  message: string;
+}
+
 export interface FieldValidationError {
   field: string;
   message: string;
 }
 
-export interface ApiError {
-  code: string;
-  message: string;
-  status: number;
-  path?: string;
-  fieldErrors?: FieldValidationError[];
-}
-
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
-  data: T | null;
-  error: ApiError | null;
   timestamp: string;
-  correlationId?: string;
+  data: T | null;
+  errors?: ApiErrorDetail[] | null;
+}
+
+export interface PagedResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }
 
 export interface HealthStatusResponse {
@@ -27,4 +32,3 @@ export interface HealthStatusResponse {
   defaultCurrency: string;
   checkedAt: string;
 }
-
