@@ -15,6 +15,7 @@ import { useEmployeeAuth } from '../features/authentication/EmployeeAuthContext'
 import { CompanySwitcher } from '../features/company/CompanySwitcher';
 import { LocationSelector } from '../features/organization/LocationSelector';
 import { useLocationScope } from '../features/organization/LocationContext';
+import { NotificationBellMenu } from '../features/notifications/NotificationBellMenu';
 import { env } from '../services/env';
 
 export interface AppLayoutProps {
@@ -132,6 +133,7 @@ export function AppLayout({ navGroups, children }: AppLayoutProps) {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           mobileMenuLabel="Open workspace navigation"
           searchPlaceholder="Search workspace (Phase 15.4+)"
+          notificationSlot={<NotificationBellMenu />}
           leftSlot={
             <div className="flex items-center gap-2 min-w-0">
               {activeCompany ? (

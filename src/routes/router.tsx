@@ -20,7 +20,26 @@ import {
 import { AppLayout } from '../layouts/AppLayout';
 import { PlatformLayout } from '../layouts/PlatformLayout';
 import { PortalLayout } from '../layouts/PortalLayout';
-import { FoundationStatusPage } from './FoundationStatusPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { ProductsPage } from '../features/products/ProductsPage';
+import { ProductDetailPage } from '../features/products/ProductDetailPage';
+import { SuppliersPage } from '../features/suppliers/SuppliersPage';
+import { InventoryBalancesPage } from '../features/inventory/InventoryBalancesPage';
+import { InventoryAdjustmentsPage } from '../features/inventory/InventoryAdjustmentsPage';
+import { StockTransfersPage } from '../features/inventory/StockTransfersPage';
+import { CostingPage } from '../features/inventory/CostingPage';
+import { PurchaseOrdersPage } from '../features/procurement/PurchaseOrdersPage';
+import { GoodsReceiptsPage } from '../features/procurement/GoodsReceiptsPage';
+import { CustomersPage } from '../features/customers/CustomersPage';
+import { SalesOrdersPage } from '../features/orders/SalesOrdersPage';
+import { CreateSalesOrderPage } from '../features/orders/CreateSalesOrderPage';
+import { SalesOrderDetailPage } from '../features/orders/SalesOrderDetailPage';
+import { PaymentsPage } from '../features/payments/PaymentsPage';
+import { FulfillmentsPage } from '../features/fulfillment/FulfillmentsPage';
+import { DeliveriesPage } from '../features/delivery/DeliveriesPage';
+import { ReturnsPage } from '../features/returns/ReturnsPage';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import { AdminMonitoringPage } from '../features/notifications/AdminMonitoringPage';
 import {
   CustomerPortalFoundationPage,
   ModuleRoutePlaceholderPage,
@@ -68,12 +87,20 @@ export const appRoutes = [
       </RequireEmployeeAuth>
     ),
     children: [
-      { index: true, element: <FoundationStatusPage /> },
+      { index: true, element: <DashboardPage /> },
       {
         path: 'products',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PRODUCT_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Products & Variants" requiredPermission={PERMISSIONS.PRODUCT_VIEW} />
+            <ProductsPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'products/:productId',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PRODUCT_VIEW]}>
+            <ProductDetailPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -81,7 +108,7 @@ export const appRoutes = [
         path: 'inventory/balances',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.INVENTORY_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Stock Balances" requiredPermission={PERMISSIONS.INVENTORY_VIEW} />
+            <InventoryBalancesPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -89,7 +116,7 @@ export const appRoutes = [
         path: 'inventory/adjustments',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.INVENTORY_ADJUST, PERMISSIONS.INVENTORY_COUNT]}>
-            <ModuleRoutePlaceholderPage title="Adjustments & Counts" />
+            <InventoryAdjustmentsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -98,12 +125,13 @@ export const appRoutes = [
         element: (
           <RequireEmployeeAuth
             requiredAnyPermission={[
+              PERMISSIONS.INVENTORY_VIEW,
               PERMISSIONS.STOCK_TRANSFER_CREATE,
               PERMISSIONS.STOCK_TRANSFER_DISPATCH,
               PERMISSIONS.STOCK_TRANSFER_RECEIVE,
             ]}
           >
-            <ModuleRoutePlaceholderPage title="Stock Transfers" />
+            <StockTransfersPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -111,7 +139,7 @@ export const appRoutes = [
         path: 'costing',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.INVENTORY_COST_VIEW]}>
-            <ModuleRoutePlaceholderPage title="FIFO Costing" requiredPermission={PERMISSIONS.INVENTORY_COST_VIEW} />
+            <CostingPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -119,7 +147,23 @@ export const appRoutes = [
         path: 'procurement/orders',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PURCHASE_ORDER_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Purchase Orders" requiredPermission={PERMISSIONS.PURCHASE_ORDER_VIEW} />
+            <PurchaseOrdersPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'procurement/orders/:poId',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PURCHASE_ORDER_VIEW]}>
+            <PurchaseOrdersPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'procurement/orders/:poId/receive',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.GOODS_RECEIPT_CREATE, PERMISSIONS.PURCHASE_ORDER_VIEW]}>
+            <GoodsReceiptsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -127,7 +171,7 @@ export const appRoutes = [
         path: 'procurement/receipts',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.GOODS_RECEIPT_CREATE, PERMISSIONS.PURCHASE_ORDER_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Goods Receipts" />
+            <GoodsReceiptsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -135,7 +179,7 @@ export const appRoutes = [
         path: 'suppliers',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.SUPPLIER_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Suppliers" requiredPermission={PERMISSIONS.SUPPLIER_VIEW} />
+            <SuppliersPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -143,7 +187,23 @@ export const appRoutes = [
         path: 'orders',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.ORDER_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Sales Orders" requiredPermission={PERMISSIONS.ORDER_VIEW} />
+            <SalesOrdersPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'orders/new',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.ORDER_CREATE]}>
+            <CreateSalesOrderPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'orders/:orderId',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.ORDER_VIEW]}>
+            <SalesOrderDetailPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -151,7 +211,7 @@ export const appRoutes = [
         path: 'customers',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.CUSTOMER_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Customers" requiredPermission={PERMISSIONS.CUSTOMER_VIEW} />
+            <CustomersPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -159,7 +219,7 @@ export const appRoutes = [
         path: 'payments',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PAYMENT_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Payments" requiredPermission={PERMISSIONS.PAYMENT_VIEW} />
+            <PaymentsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -167,7 +227,23 @@ export const appRoutes = [
         path: 'returns',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.REFUND_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Returns & Refunds" requiredPermission={PERMISSIONS.REFUND_VIEW} />
+            <ReturnsPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'returns/:returnId',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.REFUND_VIEW]}>
+            <ReturnsPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'refunds',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.REFUND_VIEW]}>
+            <ReturnsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -175,7 +251,15 @@ export const appRoutes = [
         path: 'fulfillments',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.FULFILLMENT_MANAGE, PERMISSIONS.ORDER_VIEW]}>
-            <ModuleRoutePlaceholderPage title="Fulfillments" />
+            <FulfillmentsPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'fulfillments/:fulfillmentId',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.FULFILLMENT_MANAGE, PERMISSIONS.ORDER_VIEW]}>
+            <FulfillmentsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -189,7 +273,37 @@ export const appRoutes = [
               PERMISSIONS.DELIVERY_ASSIGNED_UPDATE,
             ]}
           >
-            <ModuleRoutePlaceholderPage title="Deliveries" />
+            <DeliveriesPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'deliveries/:deliveryId',
+        element: (
+          <RequireEmployeeAuth
+            requiredAnyPermission={[
+              PERMISSIONS.DELIVERY_VIEW,
+              PERMISSIONS.DELIVERY_MANAGE,
+              PERMISSIONS.DELIVERY_ASSIGNED_UPDATE,
+            ]}
+          >
+            <DeliveriesPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'notifications',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.NOTIFICATION_VIEW]}>
+            <NotificationsPage />
+          </RequireEmployeeAuth>
+        ),
+      },
+      {
+        path: 'notifications/preferences',
+        element: (
+          <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.NOTIFICATION_VIEW]}>
+            <NotificationsPage />
           </RequireEmployeeAuth>
         ),
       },
@@ -248,7 +362,7 @@ export const appRoutes = [
         path: 'admin/monitoring',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.BACKGROUND_JOB_VIEW, PERMISSIONS.NOTIFICATION_MANAGE]}>
-            <ModuleRoutePlaceholderPage title="Jobs & Notifications" />
+            <AdminMonitoringPage />
           </RequireEmployeeAuth>
         ),
       },
