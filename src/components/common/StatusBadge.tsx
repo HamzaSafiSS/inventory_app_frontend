@@ -1,10 +1,16 @@
+import type { LucideIcon } from 'lucide-react';
+import type { StatusTone } from '../../styles/tokens';
 import { cn } from '../../utils/cn';
+import { Icon } from './Icon';
 
-export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+export type BadgeTone = StatusTone;
 
 export interface StatusBadgeProps {
   label: string;
   tone?: BadgeTone;
+  size?: 'sm' | 'md';
+  icon?: LucideIcon;
+  className?: string;
 }
 
 /**
@@ -24,15 +30,27 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
     'bg-[var(--color-bg-subtle,#f1f5f3)] text-[var(--color-text-secondary,#475569)] border-[var(--color-border-strong,#cbd5e1)]',
 };
 
-export function StatusBadge({ label, tone = 'neutral' }: StatusBadgeProps) {
+export function StatusBadge({
+  label,
+  tone = 'neutral',
+  size = 'md',
+  icon,
+  className,
+}: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-        TONE_CLASSES[tone]
+        'inline-flex items-center gap-1.5 rounded-pill border font-semibold whitespace-nowrap',
+        size === 'sm' ? 'h-5 px-2 text-[11px]' : 'h-6 px-2.5 text-xs',
+        TONE_CLASSES[tone],
+        className
       )}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+      {icon ? (
+        <Icon icon={icon} size="xs" className="h-3.5 w-3.5" />
+      ) : (
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+      )}
       {label}
     </span>
   );

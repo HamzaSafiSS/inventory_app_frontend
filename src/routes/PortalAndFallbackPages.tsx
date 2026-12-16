@@ -1,32 +1,61 @@
 import { Link } from 'react-router';
 import { PageHeader } from '../components/common/PageHeader';
+import { StatusBadge } from '../components/common/StatusBadge';
+import { Card } from '../components/layout/Card';
 
 export function CustomerPortalFoundationPage() {
   return (
     <div>
       <PageHeader
         title="Customer Portal"
-        subtitle="Isolated customer portal route group and layout foundation. Authentication and catalog browsing follow in later phases."
+        subtitle="Isolated customer portal route group and layout foundation. Authentication and order workflows follow in later phases."
+        badge={<StatusBadge label="Portal Shell" tone="info" />}
       />
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-xs">
-        Customer portal identities remain strictly isolated from internal employee permissions.
-      </div>
+      <Card>
+        <p className="text-sm text-ink-secondary">
+          Customer portal identities remain strictly isolated from internal employee permissions.
+        </p>
+      </Card>
     </div>
   );
 }
 
-export function NotFoundPage() {
+export function PlatformFoundationPage() {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-xs">
-      <h1 className="text-xl font-semibold text-slate-900">Page not found</h1>
-      <p className="mt-2 text-sm text-slate-600">The requested route does not exist in this application.</p>
-      <Link
-        to="/"
-        className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-      >
-        Return to Platform Status
-      </Link>
+    <div>
+      <PageHeader
+        title="Platform Administration"
+        subtitle="Isolated platform administration layout foundation under /platform/*. Platform operations follow in later phases."
+        badge={<StatusBadge label="Platform Mode" tone="neutral" />}
+      />
+      <Card>
+        <p className="text-sm text-ink-secondary">
+          Platform administration routes remain separated from company tenant workspaces and the customer portal.
+        </p>
+      </Card>
     </div>
   );
 }
 
+export function NotFoundPage({
+  returnTo = '/',
+  returnLabel = 'Return to Workspace Status',
+}: {
+  returnTo?: string;
+  returnLabel?: string;
+}) {
+  return (
+    <Card className="p-8 text-center">
+      <h1 className="text-xl font-semibold text-ink">Page not found</h1>
+      <p className="mt-2 text-sm text-ink-secondary">
+        The requested route does not exist in this shell yet.
+      </p>
+      <Link
+        to={returnTo}
+        className="mt-4 inline-flex min-h-[var(--control-height-md)] items-center justify-center rounded-md bg-brand-secondary px-4 py-2 text-sm font-medium text-ink-inverse hover:bg-brand-secondary-hover"
+      >
+        {returnLabel}
+      </Link>
+    </Card>
+  );
+}
