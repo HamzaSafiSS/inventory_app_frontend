@@ -1,3 +1,1 @@
-// Feature module boundary: company context & switching
-export {};
-
+export { CompanySwitcher, type CompanySwitcherProps } from './CompanySwitcher';

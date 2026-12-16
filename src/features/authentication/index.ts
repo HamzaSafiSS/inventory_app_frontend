@@ -1,3 +1,15 @@
-// Feature module boundary: authentication (employee login & customer portal auth, implemented in Phase 15)
-export {};
-
+export {
+  EmployeeAuthProvider,
+  useEmployeeAuth,
+  type AuthSessionStatus,
+  type EmployeeAuthContextValue,
+  type EmployeeAuthProviderProps,
+  type EmployeeAuthState,
+} from './EmployeeAuthContext';
+export {
+  PortalAuthProvider,
+  usePortalAuth,
+  type PortalAuthContextValue,
+  type PortalAuthProviderProps,
+  type PortalAuthState,
+} from './PortalAuthContext';

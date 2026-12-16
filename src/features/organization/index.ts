@@ -1,3 +1,6 @@
-// Feature module boundary: branches & warehouses
-export {};
-
+export {
+  LocationProvider,
+  useLocationScope,
+  type LocationContextValue,
+} from './LocationContext';
+export { LocationSelector, type LocationSelectorProps } from './LocationSelector';

@@ -1,80 +1,46 @@
-import { useState, type ReactNode } from 'react';
-import {
-  Activity,
-  Boxes,
-  Building2,
-  ClipboardList,
-  LayoutDashboard,
-  Package,
-  ShoppingCart,
-  Truck,
-  User,
-} from 'lucide-react';
-import { Link, Outlet } from 'react-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeftRight, Building2, LogOut, ShieldAlert, User } from 'lucide-react';
+import { Link, Outlet, useNavigate } from 'react-router';
 import { Icon } from '../components/common/Icon';
 import { Avatar } from '../components/data-display/KpiAndMeta';
+import { Alert } from '../components/feedback/Alert';
 import { ContentContainer } from '../components/layout/ContentContainer';
 import { AppSidebar } from '../components/navigation/AppSidebar';
 import { MobileNavDrawer } from '../components/navigation/MobileNavDrawer';
 import type { NavGroupConfig } from '../components/navigation/NavItem';
 import { TopBar } from '../components/navigation/TopBar';
-import { DropdownMenu } from '../components/overlay/DropdownMenu';
+import { DropdownMenu, type DropdownMenuItem } from '../components/overlay/DropdownMenu';
+import { buildEmployeeNavigation } from '../config/navigation';
+import { useEmployeeAuth } from '../features/authentication/EmployeeAuthContext';
+import { CompanySwitcher } from '../features/company/CompanySwitcher';
+import { LocationSelector } from '../features/organization/LocationSelector';
+import { useLocationScope } from '../features/organization/LocationContext';
 import { env } from '../services/env';
-
-const DEFAULT_WORKSPACE_NAV_GROUPS: NavGroupConfig[] = [
-  {
-    id: 'home',
-    title: 'Home',
-    items: [
-      { id: 'overview', label: 'Workspace Status', to: '/', icon: LayoutDashboard, end: true },
-    ],
-  },
-  {
-    id: 'catalog-inventory',
-    title: 'Catalog & Inventory',
-    items: [
-      { id: 'products', label: 'Products & Variants', to: '/products', icon: Package },
-      { id: 'inventory', label: 'Stock Balances', to: '/inventory/balances', icon: Boxes },
-    ],
-  },
-  {
-    id: 'procurement',
-    title: 'Procurement & Suppliers',
-    items: [
-      { id: 'purchase-orders', label: 'Purchase Orders', to: '/procurement/orders', icon: ClipboardList },
-    ],
-  },
-  {
-    id: 'sales-finance',
-    title: 'Sales & Finance',
-    items: [
-      { id: 'sales-orders', label: 'Sales Orders', to: '/orders', icon: ShoppingCart },
-    ],
-  },
-  {
-    id: 'fulfillment-delivery',
-    title: 'Fulfillment & Delivery',
-    items: [
-      { id: 'deliveries', label: 'Deliveries', to: '/deliveries', icon: Truck },
-    ],
-  },
-  {
-    id: 'administration',
-    title: 'Administration',
-    items: [
-      { id: 'organization', label: 'Organization', to: '/admin/organization', icon: Building2 },
-    ],
-  },
-];
 
 export interface AppLayoutProps {
   navGroups?: NavGroupConfig[];
   children?: ReactNode;
 }
 
-export function AppLayout({ navGroups = DEFAULT_WORKSPACE_NAV_GROUPS, children }: AppLayoutProps) {
+export function AppLayout({ navGroups, children }: AppLayoutProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const {
+    user,
+    activeCompany,
+    memberships,
+    permissions,
+    logout,
+    logoutAll,
+  } = useEmployeeAuth();
+  const { hasZeroAssignedLocations } = useLocationScope();
+
+  const resolvedNavGroups = useMemo(
+    () => navGroups ?? buildEmployeeNavigation(permissions, user?.actorType),
+    [navGroups, permissions, user?.actorType]
+  );
 
   const brandSlot = (
     <Link to="/" className="flex items-center gap-2.5 font-semibold text-ink">
@@ -85,24 +51,68 @@ export function AppLayout({ navGroups = DEFAULT_WORKSPACE_NAV_GROUPS, children }
     </Link>
   );
 
-  const contextPlaceholder = (
+  const sidebarContextSlot = activeCompany ? (
+    <div className="flex flex-col gap-2">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+        Active Company
+      </span>
+      <CompanySwitcher compact />
+      <LocationSelector compact />
+    </div>
+  ) : (
     <div className="flex flex-col gap-1">
       <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
         Workspace Context
       </span>
-      <span className="truncate text-xs font-semibold text-ink">Company Workspace</span>
-      <span className="inline-flex w-fit items-center rounded-pill bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-        Scope placeholder
-      </span>
+      <span className="text-xs text-ink-secondary">No company selected</span>
     </div>
   );
+
+  const profileMenuItems: DropdownMenuItem[] = [
+    {
+      id: 'identity-info',
+      label: user ? `${user.fullName} (${activeCompany?.roles[0] ?? 'Member'})` : 'Workspace User',
+      icon: User,
+      disabled: true,
+    },
+    ...(memberships.length > 1
+      ? [
+          {
+            id: 'switch-company',
+            label: 'Switch Company',
+            icon: ArrowLeftRight,
+            onSelect: () => navigate('/select-company'),
+            dividerAbove: true,
+          },
+        ]
+      : []),
+    {
+      id: 'sign-out',
+      label: 'Sign Out',
+      icon: LogOut,
+      tone: 'danger',
+      dividerAbove: true,
+      onSelect: () => {
+        void logout();
+      },
+    },
+    {
+      id: 'sign-out-all',
+      label: 'Sign Out All Devices',
+      icon: ShieldAlert,
+      tone: 'danger',
+      onSelect: () => {
+        void logoutAll();
+      },
+    },
+  ];
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
       <AppSidebar
         brandSlot={brandSlot}
-        contextSlot={contextPlaceholder}
-        groups={navGroups}
+        contextSlot={sidebarContextSlot}
+        groups={resolvedNavGroups}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         ariaLabel="Employee workspace navigation"
@@ -112,8 +122,8 @@ export function AppLayout({ navGroups = DEFAULT_WORKSPACE_NAV_GROUPS, children }
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         title={env.appName}
-        contextSlot={contextPlaceholder}
-        groups={navGroups}
+        contextSlot={sidebarContextSlot}
+        groups={resolvedNavGroups}
         navAriaLabel="Employee workspace mobile navigation"
       />
 
@@ -121,17 +131,24 @@ export function AppLayout({ navGroups = DEFAULT_WORKSPACE_NAV_GROUPS, children }
         <TopBar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           mobileMenuLabel="Open workspace navigation"
-          searchPlaceholder="Search workspace (placeholder)"
+          searchPlaceholder="Search workspace (Phase 15.4+)"
           leftSlot={
             <div className="flex items-center gap-2 min-w-0">
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-subtle px-2.5 py-1 text-xs font-semibold text-ink">
-                <Icon icon={Building2} size="xs" className="text-brand" />
-                <span>Employee Workspace</span>
-              </span>
-              <span className="hidden md:inline-flex items-center gap-1 rounded-pill bg-brand-tint px-2.5 py-0.5 text-[11px] font-medium text-brand">
-                <Icon icon={Activity} size="xs" />
-                <span>Foundation Shell</span>
-              </span>
+              {activeCompany ? (
+                <>
+                  <div className="hidden sm:inline-flex">
+                    <CompanySwitcher />
+                  </div>
+                  <div className="hidden md:inline-flex">
+                    <LocationSelector />
+                  </div>
+                </>
+              ) : (
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-subtle px-2.5 py-1 text-xs font-semibold text-ink">
+                  <Icon icon={Building2} size="xs" className="text-brand" />
+                  <span>Employee Workspace</span>
+                </span>
+              )}
             </div>
           }
           profileSlot={
@@ -143,19 +160,25 @@ export function AppLayout({ navGroups = DEFAULT_WORKSPACE_NAV_GROUPS, children }
                   aria-label="User profile menu"
                   className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center gap-2 rounded-md border border-line-subtle bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
-                  <Avatar name="Workspace User" size="sm" />
-                  <span className="hidden sm:inline">Workspace User</span>
+                  <Avatar name={user?.fullName ?? 'Workspace User'} size="sm" />
+                  <span className="hidden sm:inline">{user?.fullName ?? 'Workspace User'}</span>
                 </button>
               }
-              items={[
-                { id: 'account-placeholder', label: 'Account (Phase 15.3)', icon: User, disabled: true },
-              ]}
+              items={profileMenuItems}
             />
           }
         />
 
         <main className="flex-1 min-w-0">
           <ContentContainer variant="workspace">
+            {hasZeroAssignedLocations && (
+              <Alert
+                tone="warning"
+                title="No assigned warehouse or branch scope"
+                description="Your membership currently has zero branch or warehouse assignments. Operational actions remain restricted until a Company Administrator assigns locations."
+                className="mb-5"
+              />
+            )}
             {children ?? <Outlet />}
           </ContentContainer>
         </main>

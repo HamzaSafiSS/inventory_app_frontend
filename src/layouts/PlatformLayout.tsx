@@ -1,12 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import {
-  Activity,
-  Building2,
-  FileSearch,
-  LayoutDashboard,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link, Outlet } from 'react-router';
 import { Icon } from '../components/common/Icon';
 import { Avatar } from '../components/data-display/KpiAndMeta';
@@ -15,23 +8,10 @@ import { AppSidebar } from '../components/navigation/AppSidebar';
 import { MobileNavDrawer } from '../components/navigation/MobileNavDrawer';
 import type { NavGroupConfig } from '../components/navigation/NavItem';
 import { TopBar } from '../components/navigation/TopBar';
-import { DropdownMenu } from '../components/overlay/DropdownMenu';
+import { DropdownMenu, type DropdownMenuItem } from '../components/overlay/DropdownMenu';
+import { buildPlatformNavigation } from '../config/navigation';
+import { useEmployeeAuth } from '../features/authentication/EmployeeAuthContext';
 import { env } from '../services/env';
-
-const DEFAULT_PLATFORM_NAV_GROUPS: NavGroupConfig[] = [
-  {
-    id: 'platform-core',
-    title: 'Platform Administration',
-    items: [
-      { id: 'platform-overview', label: 'Platform Overview', to: '/platform', icon: LayoutDashboard, end: true },
-      { id: 'platform-companies', label: 'Tenant Companies', to: '/platform/companies', icon: Building2 },
-      { id: 'platform-users', label: 'Platform Users', to: '/platform/users', icon: Users },
-      { id: 'platform-monitoring', label: 'Jobs & Outbox', to: '/platform/monitoring', icon: Activity },
-      { id: 'platform-audit', label: 'Platform Audit', to: '/platform/audit', icon: FileSearch },
-      { id: 'platform-permissions', label: 'Permissions', to: '/platform/permissions', icon: ShieldCheck },
-    ],
-  },
-];
 
 export interface PlatformLayoutProps {
   navGroups?: NavGroupConfig[];
@@ -39,11 +19,17 @@ export interface PlatformLayoutProps {
 }
 
 export function PlatformLayout({
-  navGroups = DEFAULT_PLATFORM_NAV_GROUPS,
+  navGroups,
   children,
 }: PlatformLayoutProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, permissions, logout, logoutAll } = useEmployeeAuth();
+
+  const resolvedNavGroups = useMemo(
+    () => navGroups ?? buildPlatformNavigation(permissions, user?.actorType),
+    [navGroups, permissions, user?.actorType]
+  );
 
   const brandSlot = (
     <Link to="/platform" className="flex items-center gap-2.5 font-semibold text-ink">
@@ -66,12 +52,40 @@ export function PlatformLayout({
     </div>
   );
 
+  const profileMenuItems: DropdownMenuItem[] = [
+    {
+      id: 'platform-identity',
+      label: user ? `${user.fullName} (SUPER_ADMINISTRATOR)` : 'Super Administrator',
+      icon: ShieldCheck,
+      disabled: true,
+    },
+    {
+      id: 'platform-sign-out',
+      label: 'Sign Out',
+      icon: LogOut,
+      tone: 'danger',
+      dividerAbove: true,
+      onSelect: () => {
+        void logout();
+      },
+    },
+    {
+      id: 'platform-sign-out-all',
+      label: 'Sign Out All Devices',
+      icon: ShieldAlert,
+      tone: 'danger',
+      onSelect: () => {
+        void logoutAll();
+      },
+    },
+  ];
+
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
       <AppSidebar
         brandSlot={brandSlot}
         contextSlot={platformModeBlock}
-        groups={navGroups}
+        groups={resolvedNavGroups}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         ariaLabel="Platform administration navigation"
@@ -82,7 +96,7 @@ export function PlatformLayout({
         onClose={() => setMobileMenuOpen(false)}
         title="Platform Administration"
         contextSlot={platformModeBlock}
-        groups={navGroups}
+        groups={resolvedNavGroups}
         navAriaLabel="Platform administration mobile navigation"
       />
 
@@ -90,7 +104,7 @@ export function PlatformLayout({
         <TopBar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           mobileMenuLabel="Open platform navigation"
-          searchPlaceholder="Search platform (placeholder)"
+          searchPlaceholder="Search platform (Phase 15.4+)"
           leftSlot={
             <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-dark px-3 py-1 text-xs font-semibold tracking-wide text-ink-inverse">
               <Icon icon={ShieldCheck} size="xs" />
@@ -106,13 +120,11 @@ export function PlatformLayout({
                   aria-label="Platform administrator menu"
                   className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center gap-2 rounded-md border border-line-subtle bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
-                  <Avatar name="Super Admin" size="sm" />
-                  <span className="hidden sm:inline">Super Admin</span>
+                  <Avatar name={user?.fullName ?? 'Super Admin'} size="sm" />
+                  <span className="hidden sm:inline">{user?.fullName ?? 'Super Admin'}</span>
                 </button>
               }
-              items={[
-                { id: 'platform-account-placeholder', label: 'Platform Profile (Phase 15.3)', icon: ShieldCheck, disabled: true },
-              ]}
+              items={profileMenuItems}
             />
           }
         />
@@ -126,4 +138,3 @@ export function PlatformLayout({
     </div>
   );
 }
-

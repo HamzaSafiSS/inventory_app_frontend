@@ -1,31 +1,117 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErrorBoundary } from '../../components/common/ErrorBoundary';
+import { AppProviders } from '../../app/providers';
+import { PERMISSIONS } from '../../config/permissions';
 import { appRoutes } from '../../routes/router';
+import { authSessionStore } from '../../services/authSessionStore';
 import * as healthService from '../../services/healthService';
+import { organizationService } from '../../services/organizationService';
 import { createTestQueryClient } from '../../test/test-utils';
 
-function renderAtRoute(initialEntry: string) {
+function renderAtRoute(
+  initialEntry: string,
+  options: {
+    actorType?: 'INTERNAL_USER' | 'SUPER_ADMIN';
+    permissions?: string[];
+  } = {}
+) {
   const queryClient = createTestQueryClient();
   const router = createMemoryRouter(appRoutes, {
     initialEntries: [initialEntry],
   });
 
+  const actorType = options.actorType ?? 'INTERNAL_USER';
+  const permissions =
+    options.permissions ??
+    (actorType === 'SUPER_ADMIN'
+      ? [
+          PERMISSIONS.PLATFORM_COMPANY_VIEW,
+          PERMISSIONS.PLATFORM_USER_VIEW,
+          PERMISSIONS.PLATFORM_AUDIT_VIEW,
+          PERMISSIONS.PLATFORM_BACKGROUND_JOB_VIEW,
+        ]
+      : [
+          PERMISSIONS.COMPANY_VIEW,
+          PERMISSIONS.PRODUCT_VIEW,
+          PERMISSIONS.INVENTORY_VIEW,
+          PERMISSIONS.ORDER_VIEW,
+        ]);
+
   return render(
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <AppProviders
+      queryClient={queryClient}
+      disableAutoRestore
+      employeeAuthInitialState={{
+        status: 'authenticated',
+        accessToken: 'test-token',
+        user: {
+          id: 'u-1',
+          fullName: actorType === 'SUPER_ADMIN' ? 'Root Admin' : 'Workspace User',
+          email: 'user@example.com',
+          phoneNumber: null,
+          actorType,
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        activeCompany:
+          actorType === 'SUPER_ADMIN'
+            ? null
+            : {
+                companyId: 'comp-1',
+                companyCode: 'ATC',
+                companyName: 'Addis Tech Ltd',
+                membershipId: 'mem-1',
+                roles: ['COMPANY_OWNER'],
+                permissions,
+                companyWideLocationAccess: true,
+                allowedBranchIds: [],
+                allowedWarehouseIds: [],
+              },
+        memberships:
+          actorType === 'SUPER_ADMIN'
+            ? []
+            : [
+                {
+                  membershipId: 'mem-1',
+                  companyId: 'comp-1',
+                  companyCode: 'ATC',
+                  companyName: 'Addis Tech Ltd',
+                  companyStatus: 'ACTIVE',
+                  membershipStatus: 'ACTIVE',
+                  joinedAt: '2026-01-01T00:00:00Z',
+                  roles: ['COMPANY_OWNER'],
+                },
+              ],
+        permissions,
+        requiresCompanySelection: false,
+      }}
+      portalAuthInitialState={{
+        status: 'authenticated',
+        accessToken: 'portal-token',
+        account: {
+          id: 'cust-1',
+          fullName: 'Selamawit',
+          email: 'selam@example.com',
+          phoneNumber: null,
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        linkedCompanies: [],
+        selectedCompanyId: null,
+      }}
+    >
+      <RouterProvider router={router} />
+    </AppProviders>
   );
 }
 
-describe('Phase 15.2 Application Layouts & Route Isolation', () => {
+describe('Phase 15.2/15.3 Application Layouts & Route Isolation', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    authSessionStore.resetAllForTest();
+    vi.spyOn(organizationService, 'getHierarchy').mockResolvedValue([]);
     vi.spyOn(healthService, 'fetchSystemHealth').mockResolvedValue({
       success: true,
       message: 'OK',
@@ -46,7 +132,7 @@ describe('Phase 15.2 Application Layouts & Route Isolation', () => {
     renderAtRoute('/');
 
     expect(await screen.findByText('ETB')).toBeInTheDocument();
-    expect(screen.getByText('Employee Workspace')).toBeInTheDocument();
+    expect(screen.getAllByText('Addis Tech Ltd').length).toBeGreaterThanOrEqual(1);
 
     const sidebar = document.querySelector('aside');
     expect(sidebar).toHaveAttribute('data-collapsed', 'false');
@@ -61,18 +147,15 @@ describe('Phase 15.2 Application Layouts & Route Isolation', () => {
       'false'
     );
 
-    // Open mobile navigation drawer
     await user.click(screen.getByRole('button', { name: /open workspace navigation/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /employee workspace mobile navigation/i })).toBeInTheDocument();
 
-    // Close drawer via Escape
     await user.keyboard('{Escape}');
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    // Strict namespace isolation: employee shell must not link to /portal or /platform
     const hrefs = screen.getAllByRole('link').map((el) => el.getAttribute('href') ?? '');
     expect(hrefs.some((href) => href.startsWith('/portal'))).toBe(false);
     expect(hrefs.some((href) => href.startsWith('/platform'))).toBe(false);
@@ -80,12 +163,11 @@ describe('Phase 15.2 Application Layouts & Route Isolation', () => {
 
   it('renders distinct Platform Administration layout under /platform/* isolated from employee and portal routes', async () => {
     const user = userEvent.setup();
-    renderAtRoute('/platform');
+    renderAtRoute('/platform', { actorType: 'SUPER_ADMIN' });
 
     expect(screen.getByRole('heading', { name: /platform administration/i })).toBeInTheDocument();
     expect(screen.getByText('PLATFORM ADMINISTRATION MODE')).toBeInTheDocument();
 
-    // Open mobile drawer on platform layout
     await user.click(screen.getByRole('button', { name: /open platform navigation/i }));
     expect(
       screen.getByRole('navigation', { name: /platform administration mobile navigation/i })
@@ -105,7 +187,6 @@ describe('Phase 15.2 Application Layouts & Route Isolation', () => {
     expect(screen.getByRole('heading', { name: /customer portal/i })).toBeInTheDocument();
     expect(screen.getByRole('contentinfo', { name: /customer portal footer/i })).toBeInTheDocument();
 
-    // Open mobile drawer on portal layout
     await user.click(screen.getByRole('button', { name: /open customer portal menu/i }));
     expect(
       screen.getByRole('navigation', { name: /customer portal mobile navigation/i })
@@ -115,9 +196,7 @@ describe('Phase 15.2 Application Layouts & Route Isolation', () => {
     const hrefs = screen.getAllByRole('link').map((el) => el.getAttribute('href') ?? '');
     expect(hrefs.some((href) => href === '/')).toBe(false);
     expect(hrefs.some((href) => href.startsWith('/platform'))).toBe(false);
-    // Deferred boundaries: no /portal/catalog, /customer-portal/catalog, or returns routes
     expect(hrefs.some((href) => href.includes('catalog'))).toBe(false);
     expect(hrefs.some((href) => href.includes('returns'))).toBe(false);
   });
 });
-

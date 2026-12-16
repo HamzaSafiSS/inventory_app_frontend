@@ -1,6 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios';
-import { describe, expect, it } from 'vitest';
-import { NormalizedApiError, normalizeApiError } from '../apiClient';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient, NormalizedApiError, normalizeApiError } from '../apiClient';
+import { authSessionStore } from '../authSessionStore';
 
 describe('normalizeApiError', () => {
   it('extracts field validation entries from backend ApiResponse.errors[] and X-Correlation-Id header', () => {
@@ -70,5 +71,122 @@ describe('normalizeApiError', () => {
     expect(normalized.code).toBe('NETWORK_ERROR');
     expect(normalized.status).toBe(0);
     expect(normalized.message).toContain('Unable to reach the backend server');
+  });
+});
+
+
+describe('apiClient identity, company-context, CSRF, and 401 refresh interceptors', () => {
+  const originalAdapter = apiClient.defaults.adapter;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    authSessionStore.resetAllForTest();
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    apiClient.defaults.adapter = originalAdapter;
+  });
+
+  it('attaches separate bearer tokens and scopes X-Company-Id only to internal non-platform non-auth calls', async () => {
+    authSessionStore.setEmployeeSession('emp-jwt', 'comp-123');
+    authSessionStore.setPortalSession('portal-jwt');
+
+    const capturedHeaders: Record<string, Record<string, string | undefined>> = {};
+    apiClient.defaults.adapter = async (config) => {
+      const headers = new AxiosHeaders(config.headers);
+      capturedHeaders[config.url ?? 'unknown'] = {
+        auth: headers.get('Authorization') as string | undefined,
+        company: headers.get('X-Company-Id') as string | undefined,
+      };
+      return {
+        data: { success: true, data: null },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    };
+
+    await apiClient.get('/organization/hierarchy');
+    await apiClient.get('/platform/companies');
+    await apiClient.get('/customer-portal/companies');
+
+    expect(capturedHeaders['/organization/hierarchy']).toEqual({
+      auth: 'Bearer emp-jwt',
+      company: 'comp-123',
+    });
+    expect(capturedHeaders['/platform/companies']).toEqual({
+      auth: 'Bearer emp-jwt',
+      company: undefined,
+    });
+    expect(capturedHeaders['/customer-portal/companies']).toEqual({
+      auth: 'Bearer portal-jwt',
+      company: undefined,
+    });
+
+    apiClient.defaults.adapter = originalAdapter;
+  });
+
+  it('attaches X-XSRF-TOKEN from cookie on cookie-CSRF POST endpoints', async () => {
+    document.cookie = 'XSRF-TOKEN=csrf-cookie-789; path=/';
+
+    let sentXsrf: string | undefined;
+    apiClient.defaults.adapter = async (config) => {
+      sentXsrf = new AxiosHeaders(config.headers).get('X-XSRF-TOKEN') as string | undefined;
+      return {
+        data: { success: true, data: null },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    };
+
+    await apiClient.post('/auth/logout');
+    expect(sentXsrf).toBe('csrf-cookie-789');
+
+    apiClient.defaults.adapter = originalAdapter;
+  });
+
+  it('refreshes employee token once on 401 and retries request without calling portal handlers', async () => {
+    authSessionStore.setEmployeeSession('stale-emp-jwt', 'comp-1');
+    const empRefresh = vi.fn().mockResolvedValue('fresh-emp-jwt');
+    const portalRefresh = vi.fn().mockResolvedValue('fresh-portal-jwt');
+    authSessionStore.registerEmployeeHandlers({ refresh: empRefresh, onExpired: vi.fn() });
+    authSessionStore.registerPortalHandlers({ refresh: portalRefresh, onExpired: vi.fn() });
+
+    let attempt = 0;
+    apiClient.defaults.adapter = async (config) => {
+      attempt += 1;
+      const authHeader = new AxiosHeaders(config.headers).get('Authorization');
+      if (attempt === 1) {
+        throw new AxiosError(
+          'Unauthorized',
+          'ERR_BAD_REQUEST',
+          config,
+          undefined,
+          {
+            status: 401,
+            statusText: 'Unauthorized',
+            headers: new AxiosHeaders(),
+            config,
+            data: { success: false, message: 'Expired', errors: [] },
+          }
+        );
+      }
+      return {
+        data: { success: true, data: { authHeader } },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    };
+
+    const response = await apiClient.get('/me/context');
+    expect(attempt).toBe(2);
+    expect(empRefresh).toHaveBeenCalledTimes(1);
+    expect(portalRefresh).not.toHaveBeenCalled();
+    expect(response.data.data.authHeader).toBe('Bearer fresh-emp-jwt');
+
+    apiClient.defaults.adapter = originalAdapter;
   });
 });

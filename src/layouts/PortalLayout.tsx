@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { ClipboardList, Home, PlusCircle, User } from 'lucide-react';
+import { Building2, ClipboardList, Home, LogOut, PlusCircle, User } from 'lucide-react';
 import { Outlet } from 'react-router';
 import { Avatar } from '../components/data-display/KpiAndMeta';
 import { ContentContainer } from '../components/layout/ContentContainer';
 import { MobileNavDrawer } from '../components/navigation/MobileNavDrawer';
 import type { NavGroupConfig } from '../components/navigation/NavItem';
 import { PortalFooter, PortalHeader, type PortalNavItem } from '../components/navigation/PortalHeader';
-import { DropdownMenu } from '../components/overlay/DropdownMenu';
+import { DropdownMenu, type DropdownMenuItem } from '../components/overlay/DropdownMenu';
+import { usePortalAuth } from '../features/authentication/PortalAuthContext';
 import { env } from '../services/env';
 
 const PORTAL_NAV_ITEMS: PortalNavItem[] = [
@@ -35,6 +36,32 @@ export interface PortalLayoutProps {
 
 export function PortalLayout({ children }: PortalLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { account, linkedCompanies, logout } = usePortalAuth();
+
+  const profileMenuItems: DropdownMenuItem[] = [
+    {
+      id: 'portal-account-info',
+      label: account ? `${account.fullName} (${account.email})` : 'Customer Account',
+      icon: User,
+      disabled: true,
+    },
+    {
+      id: 'portal-linked-companies',
+      label: `Linked Companies: ${linkedCompanies.length}`,
+      icon: Building2,
+      disabled: true,
+    },
+    {
+      id: 'portal-sign-out',
+      label: 'Sign Out',
+      icon: LogOut,
+      tone: 'danger',
+      dividerAbove: true,
+      onSelect: () => {
+        void logout();
+      },
+    },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-portal text-ink">
@@ -56,13 +83,11 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                 aria-label="Customer account menu"
                 className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center gap-2 rounded-md border border-line-subtle bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
               >
-                <Avatar name="Customer Account" size="sm" />
-                <span className="hidden sm:inline">Customer Account</span>
+                <Avatar name={account?.fullName ?? 'Customer Account'} size="sm" />
+                <span className="hidden sm:inline">{account?.fullName ?? 'Customer Account'}</span>
               </button>
             }
-            items={[
-              { id: 'portal-account-placeholder', label: 'Portal Account (Phase 15.3)', icon: User, disabled: true },
-            ]}
+            items={profileMenuItems}
           />
         }
       />

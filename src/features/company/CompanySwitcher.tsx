@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { Building2, Check, ChevronDown, Loader2 } from 'lucide-react';
+import { Icon } from '../../components/common/Icon';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { Alert } from '../../components/feedback/Alert';
+import { Popover } from '../../components/overlay/Popover';
+import { normalizeApiError } from '../../services/apiClient';
+import { cn } from '../../utils/cn';
+import { useEmployeeAuth } from '../authentication/EmployeeAuthContext';
+
+export interface CompanySwitcherProps {
+  compact?: boolean;
+  onSwitched?: () => void;
+}
+
+export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcherProps) {
+  const { activeCompany, memberships, isSwitchingCompany, switchCompany } = useEmployeeAuth();
+  const [open, setOpen] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+
+  if (!activeCompany) {
+    return null;
+  }
+
+  const handleSwitch = async (companyId: string) => {
+    if (companyId === activeCompany.companyId || isSwitchingCompany) {
+      setOpen(false);
+      return;
+    }
+
+    setSwitchError(null);
+    try {
+      await switchCompany(companyId);
+      setOpen(false);
+      onSwitched?.();
+    } catch (error) {
+      setSwitchError(normalizeApiError(error).message);
+    }
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setSwitchError(null);
+      }}
+      align="start"
+      widthClassName="w-80 max-w-[calc(100vw-2rem)]"
+      trigger={
+        <button
+          type="button"
+          aria-label="Switch active company"
+          disabled={isSwitchingCompany}
+          className={cn(
+            'inline-flex items-center justify-between gap-2 rounded-md border border-line-subtle bg-surface px-2.5 py-1.5 text-left text-xs font-medium text-ink transition-colors hover:bg-surface-hover',
+            compact ? 'w-full' : 'min-h-[var(--control-height-sm)] max-w-[240px]'
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            {isSwitchingCompany ? (
+              <Icon icon={Loader2} size="xs" className="animate-spin text-brand" />
+            ) : (
+              <Icon icon={Building2} size="xs" className="text-brand" />
+            )}
+            <span className="truncate font-semibold">{activeCompany.companyName}</span>
+          </span>
+          <Icon icon={ChevronDown} size="xs" className="shrink-0 text-ink-muted" />
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-2.5">
+        <div className="border-b border-line-subtle pb-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+            Active Company
+          </p>
+          <p className="mt-0.5 text-sm font-semibold text-ink">{activeCompany.companyName}</p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {activeCompany.roles.map((role) => (
+              <StatusBadge key={role} size="sm" label={role} tone="info" />
+            ))}
+          </div>
+        </div>
+
+        {switchError && <Alert tone="error" title="Switch failed" description={switchError} />}
+
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+            Authorized Memberships ({memberships.length})
+          </span>
+          {memberships.length === 0 ? (
+            <p className="py-2 text-xs text-ink-muted">No active company memberships found.</p>
+          ) : (
+            memberships.map((membership) => {
+              const isActive = membership.companyId === activeCompany.companyId;
+              const isEligible =
+                membership.membershipStatus === 'ACTIVE' && membership.companyStatus === 'ACTIVE';
+
+              return (
+                <button
+                  key={membership.membershipId}
+                  type="button"
+                  disabled={!isEligible || isSwitchingCompany}
+                  onClick={() => void handleSwitch(membership.companyId)}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
+                    isActive
+                      ? 'bg-brand-tint font-semibold text-brand'
+                      : 'text-ink hover:bg-surface-hover',
+                    (!isEligible || isSwitchingCompany) && 'cursor-not-allowed opacity-50'
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{membership.companyName}</div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
+                      <span className="font-mono">{membership.companyCode}</span>
+                      <span>·</span>
+                      <span>{membership.roles.join(', ')}</span>
+                    </div>
+                  </div>
+                  {isActive && <Icon icon={Check} size="sm" className="shrink-0 text-brand" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </Popover>
+  );
+}
+

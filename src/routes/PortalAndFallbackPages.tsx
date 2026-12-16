@@ -8,7 +8,7 @@ export function CustomerPortalFoundationPage() {
     <div>
       <PageHeader
         title="Customer Portal"
-        subtitle="Isolated customer portal route group and layout foundation. Authentication and order workflows follow in later phases."
+        subtitle="Isolated customer portal route group and authentication foundation. Order and tracking workflows follow in later phases."
         badge={<StatusBadge label="Portal Shell" tone="info" />}
       />
       <Card>
@@ -31,6 +31,35 @@ export function PlatformFoundationPage() {
       <Card>
         <p className="text-sm text-ink-secondary">
           Platform administration routes remain separated from company tenant workspaces and the customer portal.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+export function ModuleRoutePlaceholderPage({
+  title,
+  description,
+  requiredPermission,
+}: {
+  title: string;
+  description?: string;
+  requiredPermission?: string;
+}) {
+  return (
+    <div>
+      <PageHeader
+        title={title}
+        subtitle={
+          description ??
+          'Permission-protected workspace route shell. Operational screens are scheduled in Phases 15.4–15.8.'
+        }
+        badge={<StatusBadge label="Authorized Route Shell" tone="success" />}
+      />
+      <Card>
+        <p className="text-sm text-ink-secondary">
+          Access verified for this workspace route
+          {requiredPermission ? ` (${requiredPermission})` : ''}. Full module workflows follow in subsequent phases.
         </p>
       </Card>
     </div>

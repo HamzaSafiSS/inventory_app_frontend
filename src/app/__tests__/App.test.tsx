@@ -1,12 +1,68 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppProviders } from '../providers';
 import { ErrorBoundary } from '../../components/common/ErrorBoundary';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { PERMISSIONS } from '../../config/permissions';
 import { appRoutes } from '../../routes/router';
+import { authSessionStore } from '../../services/authSessionStore';
 import * as healthService from '../../services/healthService';
 import { createTestQueryClient } from '../../test/test-utils';
+
+const EMPLOYEE_AUTH_FIXTURE = {
+  status: 'authenticated' as const,
+  accessToken: 'test-employee-jwt',
+  user: {
+    id: 'user-1',
+    fullName: 'Abebe Bikila',
+    email: 'abebe@addistech.com',
+    phoneNumber: null,
+    actorType: 'INTERNAL_USER',
+    accountStatus: 'ACTIVE',
+    emailVerified: true,
+  },
+  activeCompany: {
+    companyId: 'comp-1',
+    companyCode: 'ATC',
+    companyName: 'Addis Tech Ltd',
+    membershipId: 'mem-1',
+    roles: ['COMPANY_OWNER'],
+    permissions: [PERMISSIONS.COMPANY_VIEW],
+    companyWideLocationAccess: true,
+    allowedBranchIds: [],
+    allowedWarehouseIds: [],
+  },
+  memberships: [
+    {
+      membershipId: 'mem-1',
+      companyId: 'comp-1',
+      companyCode: 'ATC',
+      companyName: 'Addis Tech Ltd',
+      companyStatus: 'ACTIVE',
+      membershipStatus: 'ACTIVE',
+      joinedAt: '2026-01-01T00:00:00Z',
+      roles: ['COMPANY_OWNER'],
+    },
+  ],
+  permissions: [PERMISSIONS.COMPANY_VIEW],
+  requiresCompanySelection: false,
+};
+
+const PORTAL_AUTH_FIXTURE = {
+  status: 'authenticated' as const,
+  accessToken: 'test-portal-jwt',
+  account: {
+    id: 'cust-acc-1',
+    fullName: 'Selamawit Tadesse',
+    email: 'selam@example.com',
+    phoneNumber: null,
+    accountStatus: 'ACTIVE',
+    emailVerified: true,
+  },
+  linkedCompanies: [],
+  selectedCompanyId: null,
+};
 
 function renderRoute(initialEntry: string) {
   const queryClient = createTestQueryClient();
@@ -15,17 +71,21 @@ function renderRoute(initialEntry: string) {
   });
 
   return render(
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={memoryRouter} />
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <AppProviders
+      queryClient={queryClient}
+      employeeAuthInitialState={EMPLOYEE_AUTH_FIXTURE}
+      portalAuthInitialState={PORTAL_AUTH_FIXTURE}
+      disableAutoRestore
+    >
+      <RouterProvider router={memoryRouter} />
+    </AppProviders>
   );
 }
 
 describe('Application foundation routing, layout isolation, and health status', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    authSessionStore.resetAllForTest();
   });
 
   it('renders backend UP status and ETB currency without linking to customer portal', async () => {
