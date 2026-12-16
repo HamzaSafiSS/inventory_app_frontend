@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { hasAnyPlatformPermission } from '../config/permissions';
 import { ErrorState } from '../components/feedback/ErrorState';
 import { Spinner } from '../components/feedback/Spinner';
 import {
@@ -56,7 +57,7 @@ export function RequireEmployeeAuth({
     );
   }
 
-  if (user.actorType === 'SUPER_ADMIN' && !activeCompany) {
+  if (user.actorType === 'SUPER_ADMIN') {
     return <Navigate to="/platform" replace />;
   }
 
@@ -103,14 +104,16 @@ export function RequireEmployeeAuth({
 
 export interface RequirePlatformAuthProps {
   requiredPermission?: string;
+  requiredAnyPermission?: readonly string[];
   children?: ReactNode;
 }
 
 export function RequirePlatformAuth({
   requiredPermission,
+  requiredAnyPermission,
   children,
 }: RequirePlatformAuthProps) {
-  const { status, user, permissions, hasPermission } = useEmployeeAuth();
+  const { status, user, permissions, hasPermission, hasAnyPermission } = useEmployeeAuth();
   const location = useLocation();
 
   if (status === 'initializing') {
@@ -147,7 +150,29 @@ export function RequirePlatformAuth({
     );
   }
 
-  if (requiredPermission && (permissions.length === 0 || !hasPermission(requiredPermission))) {
+  if (!hasAnyPlatformPermission(permissions)) {
+    return (
+      <div className="mx-auto max-w-[680px] py-12 px-4">
+        <ErrorState
+          kind="forbidden"
+          title="Platform Permission Required"
+          description="Your administrator identity does not hold any granted platform permissions."
+        />
+      </div>
+    );
+  }
+
+  if (requiredPermission && !hasPermission(requiredPermission)) {
+    return (
+      <ErrorState
+        kind="forbidden"
+        title="Platform Permission Required"
+        description="Your platform role assignment does not grant access to this section."
+      />
+    );
+  }
+
+  if (requiredAnyPermission && requiredAnyPermission.length > 0 && !hasAnyPermission(requiredAnyPermission)) {
     return (
       <ErrorState
         kind="forbidden"
@@ -182,14 +207,14 @@ export function RequirePortalAuth({ children }: { children?: ReactNode }) {
 }
 
 export function RedirectIfEmployeeAuthenticated({ children }: { children: ReactNode }) {
-  const { status, user, activeCompany, requiresCompanySelection } = useEmployeeAuth();
+  const { status, user, requiresCompanySelection } = useEmployeeAuth();
 
   if (status === 'initializing') {
     return <AuthLoadingGate label="Checking session..." />;
   }
 
   if (status === 'authenticated' && user) {
-    if (user.actorType === 'SUPER_ADMIN' && !activeCompany) {
+    if (user.actorType === 'SUPER_ADMIN') {
       return <Navigate to="/platform" replace />;
     }
     if (requiresCompanySelection) {

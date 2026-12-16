@@ -309,8 +309,11 @@ export const appRoutes = [
       {
         path: 'permissions',
         element: (
-          <RequirePlatformAuth requiredPermission={PERMISSIONS.PLATFORM_COMPANY_VIEW}>
-            <ModuleRoutePlaceholderPage title="Platform Permissions" />
+          <RequirePlatformAuth requiredPermission={PERMISSIONS.PLATFORM_CONFIG_MANAGE}>
+            <ModuleRoutePlaceholderPage
+              title="Platform Permissions"
+              requiredPermission={PERMISSIONS.PLATFORM_CONFIG_MANAGE}
+            />
           </RequirePlatformAuth>
         ),
       },

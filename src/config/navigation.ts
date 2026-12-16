@@ -278,7 +278,7 @@ const PLATFORM_NAV_SPEC: PermissionNavGroupSpec[] = [
         label: 'Permissions',
         to: '/platform/permissions',
         icon: CreditCard,
-        requiredAny: [PERMISSIONS.PLATFORM_COMPANY_VIEW, PERMISSIONS.PLATFORM_CONFIG_MANAGE],
+        requiredAny: [PERMISSIONS.PLATFORM_CONFIG_MANAGE],
       },
     ],
   },

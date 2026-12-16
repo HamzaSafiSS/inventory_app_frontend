@@ -74,6 +74,7 @@ export function PortalAuthProvider({
   });
 
   const refreshInFlightRef = useRef<Promise<string | null> | null>(null);
+  const sessionEpochRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -92,7 +93,14 @@ export function PortalAuthProvider({
   }, [initialState]);
 
   const applyAuthTokenResponse = useCallback(
-    async (response: CustomerAuthTokenResponse): Promise<CustomerAuthTokenResponse> => {
+    async (
+      response: CustomerAuthTokenResponse,
+      expectedEpoch: number
+    ): Promise<CustomerAuthTokenResponse> => {
+      if (expectedEpoch !== sessionEpochRef.current) {
+        return response;
+      }
+
       authSessionStore.setPortalSession(response.accessToken);
 
       let companies: LinkedCompanyView[];
@@ -100,6 +108,10 @@ export function PortalAuthProvider({
         companies = await portalAuthService.listLinkedCompanies();
       } catch {
         companies = [];
+      }
+
+      if (expectedEpoch !== sessionEpochRef.current) {
+        return response;
       }
 
       if (mountedRef.current) {
@@ -120,6 +132,8 @@ export function PortalAuthProvider({
 
   const clearToUnauthenticated = useCallback(
     (nextStatus: 'unauthenticated' | 'expired', message: string | null = null) => {
+      sessionEpochRef.current += 1;
+      void queryClient.cancelQueries();
       authSessionStore.clearPortalSession();
       queryClient.clear();
       if (mountedRef.current) {
@@ -141,13 +155,19 @@ export function PortalAuthProvider({
       return refreshInFlightRef.current;
     }
 
+    const epochAtStart = sessionEpochRef.current;
     const promise = (async () => {
       try {
         const refreshed = await portalAuthService.refresh();
-        await applyAuthTokenResponse(refreshed);
-        return refreshed.accessToken;
+        if (epochAtStart !== sessionEpochRef.current) {
+          return null;
+        }
+        await applyAuthTokenResponse(refreshed, epochAtStart);
+        return epochAtStart === sessionEpochRef.current ? refreshed.accessToken : null;
       } catch {
-        clearToUnauthenticated('unauthenticated');
+        if (epochAtStart === sessionEpochRef.current) {
+          clearToUnauthenticated('unauthenticated');
+        }
         return null;
       } finally {
         refreshInFlightRef.current = null;
@@ -185,9 +205,13 @@ export function PortalAuthProvider({
 
   const login = useCallback(
     async (command: LoginCustomerAccountCommand): Promise<CustomerAuthTokenResponse> => {
+      sessionEpochRef.current += 1;
+      const loginEpoch = sessionEpochRef.current;
+      await queryClient.cancelQueries();
+      queryClient.clear();
       const response = await portalAuthService.login(command);
       queryClient.clear();
-      return applyAuthTokenResponse(response);
+      return applyAuthTokenResponse(response, loginEpoch);
     },
     [applyAuthTokenResponse, queryClient]
   );
@@ -197,6 +221,7 @@ export function PortalAuthProvider({
   }, []);
 
   const logout = useCallback(async () => {
+    sessionEpochRef.current += 1;
     try {
       await portalAuthService.logout();
     } catch {

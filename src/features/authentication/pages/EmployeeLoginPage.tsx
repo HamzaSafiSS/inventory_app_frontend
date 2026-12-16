@@ -55,7 +55,7 @@ export function EmployeeLoginPage() {
         password: parsed.data.password,
       });
 
-      if (result.user.actorType === 'SUPER_ADMIN' && !result.activeCompany) {
+      if (result.user.actorType === 'SUPER_ADMIN') {
         const target =
           locationState?.from && locationState.from.startsWith('/platform')
             ? locationState.from

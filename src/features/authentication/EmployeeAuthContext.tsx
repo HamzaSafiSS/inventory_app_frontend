@@ -90,7 +90,11 @@ export function EmployeeAuthProvider({
   });
 
   const refreshInFlightRef = useRef<Promise<string | null> | null>(null);
-  const switchInFlightRef = useRef<Promise<AuthTokenResponse> | null>(null);
+  const switchInFlightRef = useRef<{
+    companyId: string;
+    promise: Promise<AuthTokenResponse>;
+  } | null>(null);
+  const sessionEpochRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -110,7 +114,11 @@ export function EmployeeAuthProvider({
   }, [initialState]);
 
   const applyTokenResponse = useCallback(
-    async (response: AuthTokenResponse): Promise<AuthTokenResponse> => {
+    async (response: AuthTokenResponse, expectedEpoch: number): Promise<AuthTokenResponse> => {
+      if (expectedEpoch !== sessionEpochRef.current) {
+        return response;
+      }
+
       const nextCompanyId = response.activeCompany?.companyId ?? null;
       authSessionStore.setEmployeeSession(response.accessToken, nextCompanyId);
 
@@ -121,6 +129,10 @@ export function EmployeeAuthProvider({
         } catch {
           effectivePermissions = [];
         }
+      }
+
+      if (expectedEpoch !== sessionEpochRef.current) {
+        return response;
       }
 
       if (mountedRef.current) {
@@ -143,6 +155,8 @@ export function EmployeeAuthProvider({
 
   const clearToUnauthenticated = useCallback(
     (nextStatus: 'unauthenticated' | 'expired', message: string | null = null) => {
+      sessionEpochRef.current += 1;
+      void queryClient.cancelQueries();
       authSessionStore.clearEmployeeSession();
       queryClient.clear();
       if (mountedRef.current) {
@@ -166,14 +180,20 @@ export function EmployeeAuthProvider({
       return refreshInFlightRef.current;
     }
 
+    const epochAtStart = sessionEpochRef.current;
     const promise = (async () => {
       try {
         const currentCompanyId = authSessionStore.getEmployeeActiveCompanyId();
         const refreshed = await authService.refresh(currentCompanyId);
-        await applyTokenResponse(refreshed);
-        return refreshed.accessToken;
+        if (epochAtStart !== sessionEpochRef.current) {
+          return null;
+        }
+        await applyTokenResponse(refreshed, epochAtStart);
+        return epochAtStart === sessionEpochRef.current ? refreshed.accessToken : null;
       } catch {
-        clearToUnauthenticated('unauthenticated');
+        if (epochAtStart === sessionEpochRef.current) {
+          clearToUnauthenticated('unauthenticated');
+        }
         return null;
       } finally {
         refreshInFlightRef.current = null;
@@ -211,14 +231,19 @@ export function EmployeeAuthProvider({
 
   const login = useCallback(
     async (command: LoginCommand): Promise<AuthTokenResponse> => {
+      sessionEpochRef.current += 1;
+      const loginEpoch = sessionEpochRef.current;
+      await queryClient.cancelQueries();
+      queryClient.clear();
       const response = await authService.login(command);
       queryClient.clear();
-      return applyTokenResponse(response);
+      return applyTokenResponse(response, loginEpoch);
     },
     [applyTokenResponse, queryClient]
   );
 
   const logout = useCallback(async () => {
+    sessionEpochRef.current += 1;
     try {
       await authService.logout();
     } catch {
@@ -229,6 +254,7 @@ export function EmployeeAuthProvider({
   }, [clearToUnauthenticated]);
 
   const logoutAll = useCallback(async () => {
+    sessionEpochRef.current += 1;
     try {
       await authService.logoutAll();
     } finally {
@@ -239,8 +265,14 @@ export function EmployeeAuthProvider({
   const switchCompany = useCallback(
     async (companyId: string): Promise<AuthTokenResponse> => {
       if (switchInFlightRef.current) {
-        return switchInFlightRef.current;
+        if (switchInFlightRef.current.companyId === companyId) {
+          return switchInFlightRef.current.promise;
+        }
+        throw new Error('Another company switch is already in progress');
       }
+
+      sessionEpochRef.current += 1;
+      const switchEpoch = sessionEpochRef.current;
 
       if (mountedRef.current) {
         setState((prev) => ({ ...prev, isSwitchingCompany: true }));
@@ -248,11 +280,14 @@ export function EmployeeAuthProvider({
 
       const promise = (async () => {
         try {
-          const response = await authService.switchActiveCompany({ companyId });
+          await queryClient.cancelQueries();
           queryClient.clear();
-          return await applyTokenResponse(response);
+          const response = await authService.switchActiveCompany({ companyId });
+          await queryClient.cancelQueries();
+          queryClient.clear();
+          return await applyTokenResponse(response, switchEpoch);
         } catch (error) {
-          if (mountedRef.current) {
+          if (mountedRef.current && switchEpoch === sessionEpochRef.current) {
             setState((prev) => ({ ...prev, isSwitchingCompany: false }));
           }
           throw error;
@@ -261,7 +296,7 @@ export function EmployeeAuthProvider({
         }
       })();
 
-      switchInFlightRef.current = promise;
+      switchInFlightRef.current = { companyId, promise };
       return promise;
     },
     [applyTokenResponse, queryClient]
@@ -269,9 +304,10 @@ export function EmployeeAuthProvider({
 
   const refreshCompanyContext = useCallback(async () => {
     if (state.status !== 'authenticated' || !state.user) return;
+    const epochAtStart = sessionEpochRef.current;
     if (state.user.actorType === 'SUPER_ADMIN' && !state.activeCompany) {
       const perms = await authService.getMyPermissions();
-      if (mountedRef.current) {
+      if (mountedRef.current && epochAtStart === sessionEpochRef.current) {
         setState((prev) => ({ ...prev, permissions: perms }));
       }
       return;
@@ -280,7 +316,11 @@ export function EmployeeAuthProvider({
       authService.getCurrentCompanyContext(),
       authService.listMyMemberships(),
     ]);
-    if (mountedRef.current) {
+    if (mountedRef.current && epochAtStart === sessionEpochRef.current) {
+      authSessionStore.setEmployeeSession(
+        authSessionStore.getEmployeeAccessToken(),
+        context.companyId
+      );
       setState((prev) => ({
         ...prev,
         activeCompany: context,

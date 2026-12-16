@@ -191,5 +191,140 @@ describe('Phase 15.3 Permission-Based Navigation & Protected Route Boundaries', 
 
     expect(screen.getByRole('heading', { name: /platform administration/i })).toBeInTheDocument();
   });
+
+  it('requires actual PLATFORM_* permissions for /platform and matches PLATFORM_CONFIG_MANAGE on /platform/permissions', () => {
+    // SUPER_ADMIN with zero permissions must be denied even on /platform index
+    const { unmount } = renderGuardedRoute('/platform', {
+      employeeAuth: {
+        status: 'authenticated',
+        accessToken: 'jwt-sa-empty',
+        user: {
+          id: 'u-sa-0',
+          fullName: 'Unprivileged Admin',
+          email: 'sa0@platform.com',
+          phoneNumber: null,
+          actorType: 'SUPER_ADMIN',
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        activeCompany: null,
+        memberships: [],
+        permissions: [],
+        requiresCompanySelection: false,
+      },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(/platform permission required/i);
+    unmount();
+
+    // SUPER_ADMIN with only PLATFORM_COMPANY_VIEW cannot access /platform/permissions (requires PLATFORM_CONFIG_MANAGE)
+    const { unmount: unmountPerms } = renderGuardedRoute('/platform/permissions', {
+      employeeAuth: {
+        status: 'authenticated',
+        accessToken: 'jwt-sa-view',
+        user: {
+          id: 'u-sa-1',
+          fullName: 'Company Viewer SA',
+          email: 'saview@platform.com',
+          phoneNumber: null,
+          actorType: 'SUPER_ADMIN',
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        activeCompany: null,
+        memberships: [],
+        permissions: [PERMISSIONS.PLATFORM_COMPANY_VIEW],
+        requiresCompanySelection: false,
+      },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(/platform permission required/i);
+    unmountPerms();
+
+    // Direct URL access to /platform/permissions succeeds when PLATFORM_CONFIG_MANAGE is granted
+    renderGuardedRoute('/platform/permissions', {
+      employeeAuth: {
+        status: 'authenticated',
+        accessToken: 'jwt-sa-cfg',
+        user: {
+          id: 'u-sa-2',
+          fullName: 'Config SA',
+          email: 'sacfg@platform.com',
+          phoneNumber: null,
+          actorType: 'SUPER_ADMIN',
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        activeCompany: null,
+        memberships: [],
+        permissions: [PERMISSIONS.PLATFORM_CONFIG_MANAGE],
+        requiresCompanySelection: false,
+      },
+    });
+    expect(screen.getByRole('heading', { name: /platform permissions/i })).toBeInTheDocument();
+  });
+
+  it('prevents portal account and employee contexts from crossing route namespaces on direct navigation', () => {
+    // Employee authenticated + Portal unauthenticated navigating directly to /portal/orders -> Portal login
+    const { unmount } = renderGuardedRoute('/portal/orders', {
+      employeeAuth: {
+        status: 'authenticated',
+        accessToken: 'jwt-emp',
+        user: {
+          id: 'u-emp',
+          fullName: 'Employee User',
+          email: 'emp@atc.com',
+          phoneNumber: null,
+          actorType: 'INTERNAL_USER',
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        activeCompany: {
+          companyId: 'comp-1',
+          companyCode: 'ATC',
+          companyName: 'Addis Tech Ltd',
+          membershipId: 'mem-1',
+          roles: ['COMPANY_OWNER'],
+          permissions: [PERMISSIONS.COMPANY_VIEW],
+          companyWideLocationAccess: true,
+          allowedBranchIds: [],
+          allowedWarehouseIds: [],
+        },
+        memberships: [
+          {
+            membershipId: 'mem-1',
+            companyId: 'comp-1',
+            companyCode: 'ATC',
+            companyName: 'Addis Tech Ltd',
+            companyStatus: 'ACTIVE',
+            membershipStatus: 'ACTIVE',
+            joinedAt: '2026-01-01T00:00:00Z',
+            roles: ['COMPANY_OWNER'],
+          },
+        ],
+        permissions: [PERMISSIONS.COMPANY_VIEW],
+        requiresCompanySelection: false,
+      },
+      portalAuth: { status: 'unauthenticated', accessToken: null },
+    });
+    expect(screen.getByRole('heading', { name: /customer portal sign in/i })).toBeInTheDocument();
+    unmount();
+
+    // Portal authenticated + Employee unauthenticated navigating directly to / or /platform -> Employee login
+    renderGuardedRoute('/platform/companies', {
+      employeeAuth: { status: 'unauthenticated', accessToken: null },
+      portalAuth: {
+        status: 'authenticated',
+        accessToken: 'jwt-portal',
+        account: {
+          id: 'c-1',
+          fullName: 'Portal Customer',
+          email: 'c@example.com',
+          phoneNumber: null,
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+      },
+    });
+    expect(screen.getByRole('heading', { name: /sign in to workspace/i })).toBeInTheDocument();
+  });
 });
 

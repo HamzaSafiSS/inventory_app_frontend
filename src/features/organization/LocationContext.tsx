@@ -72,18 +72,24 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
 
-  const hierarchy = useMemo(
-    () => (locationAccessSupported ? hierarchyQuery.data ?? [] : []),
-    [locationAccessSupported, hierarchyQuery.data]
-  );
+  const hierarchy = useMemo(() => {
+    if (!locationAccessSupported || !activeCompanyId) return [];
+    return (hierarchyQuery.data ?? [])
+      .filter((node) => node.branch.companyId === activeCompanyId)
+      .map((node) => ({
+        branch: node.branch,
+        warehouses: node.warehouses.filter(
+          (warehouse) =>
+            warehouse.companyId === activeCompanyId &&
+            warehouse.branchId === node.branch.id
+        ),
+      }));
+  }, [locationAccessSupported, activeCompanyId, hierarchyQuery.data]);
 
   const branches = useMemo(() => hierarchy.map((node) => node.branch), [hierarchy]);
 
   const warehouses = useMemo(
-    () =>
-      hierarchy.flatMap((node) =>
-        node.warehouses.filter((warehouse) => warehouse.branchId === node.branch.id)
-      ),
+    () => hierarchy.flatMap((node) => node.warehouses),
     [hierarchy]
   );
 
@@ -118,6 +124,9 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
   const setSelectedBranchId = useCallback(
     (branchId: string | null) => {
+      if (!activeCompanyId || !locationAccessSupported) {
+        return;
+      }
       if (branchId === null) {
         setSelection((prev) => ({
           companyId: activeCompanyId,
@@ -145,11 +154,14 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [activeCompanyId, branches, warehouses]
+    [activeCompanyId, locationAccessSupported, branches, warehouses]
   );
 
   const setSelectedWarehouseId = useCallback(
     (warehouseId: string | null) => {
+      if (!activeCompanyId || !locationAccessSupported) {
+        return;
+      }
       if (warehouseId === null) {
         setSelection((prev) => ({
           companyId: activeCompanyId,
@@ -168,7 +180,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         warehouseId: match.id,
       });
     },
-    [activeCompanyId, warehouses]
+    [activeCompanyId, locationAccessSupported, warehouses]
   );
 
   const clearLocationSelection = useCallback(() => {

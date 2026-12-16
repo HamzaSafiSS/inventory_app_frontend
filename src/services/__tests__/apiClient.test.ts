@@ -189,4 +189,70 @@ describe('apiClient identity, company-context, CSRF, and 401 refresh interceptor
 
     apiClient.defaults.adapter = originalAdapter;
   });
+
+  it('aborts 401 retry when active company context changes while refresh is in flight', async () => {
+    authSessionStore.setEmployeeSession('stale-emp-jwt', 'comp-1');
+    const empRefresh = vi.fn().mockImplementation(async () => {
+      // Simulate company switch completing before the 401 refresh resolves
+      authSessionStore.setEmployeeSession('new-comp2-jwt', 'comp-2');
+      return 'new-comp2-jwt';
+    });
+    authSessionStore.registerEmployeeHandlers({ refresh: empRefresh, onExpired: vi.fn() });
+
+    let callCount = 0;
+    apiClient.defaults.adapter = async (config) => {
+      callCount += 1;
+      throw new AxiosError(
+        'Unauthorized',
+        'ERR_BAD_REQUEST',
+        config,
+        undefined,
+        {
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: new AxiosHeaders(),
+          config,
+          data: { success: false, message: 'Expired', errors: [] },
+        }
+      );
+    };
+
+    await expect(apiClient.get('/products')).rejects.toMatchObject({
+      code: 'COMPANY_CONTEXT_CHANGED',
+      status: 409,
+    });
+    // Must not replay the stale comp-1 request after comp-2 is active
+    expect(callCount).toBe(1);
+
+    apiClient.defaults.adapter = originalAdapter;
+  });
+
+  it('attaches XSRF-TOKEN cookie automatically on unauthenticated auth POSTs and portal logout', async () => {
+    document.cookie = 'XSRF-TOKEN=csrf-cookie-xyz; path=/';
+
+    const sentHeaders: Array<{ url?: string; xsrf?: string }> = [];
+    apiClient.defaults.adapter = async (config) => {
+      sentHeaders.push({
+        url: config.url,
+        xsrf: new AxiosHeaders(config.headers).get('X-XSRF-TOKEN') as string | undefined,
+      });
+      return {
+        data: { success: true, data: null },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    };
+
+    await apiClient.post('/auth/login', { email: 'u@example.com', password: 'SecretPassword!1' });
+    await apiClient.post('/customer-portal/auth/logout');
+
+    expect(sentHeaders).toEqual([
+      { url: '/auth/login', xsrf: 'csrf-cookie-xyz' },
+      { url: '/customer-portal/auth/logout', xsrf: 'csrf-cookie-xyz' },
+    ]);
+
+    apiClient.defaults.adapter = originalAdapter;
+  });
 });

@@ -352,5 +352,115 @@ describe('Phase 15.3 Branch & Warehouse Location Context', () => {
       expect(screen.getByTestId('wh-id')).toHaveTextContent('none');
     });
   });
+
+  it('rejects cross-company or mismatched-branch location records from hierarchy data', async () => {
+    vi.spyOn(organizationService, 'getHierarchy').mockResolvedValue([
+      ...HIERARCHY_ATC,
+      {
+        branch: {
+          id: 'br-foreign',
+          companyId: 'comp-other',
+          branchCode: 'BR-OTH',
+          branchName: 'Foreign Company Branch',
+          address: null,
+          phoneNumber: null,
+          status: 'ACTIVE',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        warehouses: [
+          {
+            id: 'wh-foreign',
+            companyId: 'comp-other',
+            branchId: 'br-foreign',
+            warehouseCode: 'WH-OTH',
+            warehouseName: 'Foreign WH',
+            address: null,
+            status: 'ACTIVE',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+      {
+        branch: HIERARCHY_ATC[0].branch,
+        warehouses: [
+          {
+            id: 'wh-cross-branch',
+            companyId: 'comp-atc',
+            branchId: 'br-adama',
+            warehouseCode: 'WH-BAD',
+            warehouseName: 'Mismatched Branch WH',
+            address: null,
+            status: 'ACTIVE',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    ]);
+
+    function BoundaryProbe() {
+      const scope = useLocationScope();
+      return (
+        <div>
+          <span data-testid="branch-ids">{scope.branches.map((b) => b.id).join(',')}</span>
+          <span data-testid="wh-ids">{scope.warehouses.map((w) => w.id).join(',')}</span>
+          <span data-testid="sel-wh">{scope.selectedWarehouseId ?? 'none'}</span>
+          <button type="button" onClick={() => scope.setSelectedWarehouseId('wh-foreign')}>
+            Select Foreign WH
+          </button>
+          <button type="button" onClick={() => scope.setSelectedWarehouseId('wh-cross-branch')}>
+            Select Cross-Branch WH
+          </button>
+        </div>
+      );
+    }
+
+    const user = userEvent.setup();
+    render(
+      <AppProviders
+        queryClient={createTestQueryClient()}
+        disableAutoRestore
+        employeeAuthInitialState={{
+          status: 'authenticated',
+          accessToken: 'jwt-atc',
+          user: {
+            id: 'u-1',
+            fullName: 'Owner',
+            email: 'owner@atc.com',
+            phoneNumber: null,
+            actorType: 'INTERNAL_USER',
+            accountStatus: 'ACTIVE',
+            emailVerified: true,
+          },
+          activeCompany: {
+            companyId: 'comp-atc',
+            companyCode: 'ATC',
+            companyName: 'Addis Tech Ltd',
+            membershipId: 'mem-atc',
+            roles: ['COMPANY_OWNER'],
+            permissions: [PERMISSIONS.BRANCH_VIEW, PERMISSIONS.WAREHOUSE_VIEW],
+            companyWideLocationAccess: true,
+            allowedBranchIds: [],
+            allowedWarehouseIds: [],
+          },
+          memberships: [],
+          permissions: [PERMISSIONS.BRANCH_VIEW, PERMISSIONS.WAREHOUSE_VIEW],
+          requiresCompanySelection: false,
+        }}
+      >
+        <BoundaryProbe />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('wh-ids')).toHaveTextContent('wh-addis-1,wh-addis-2,wh-adama-1');
+    });
+    expect(screen.getByTestId('branch-ids')).not.toHaveTextContent('br-foreign');
+    expect(screen.getByTestId('wh-ids')).not.toHaveTextContent('wh-foreign');
+    expect(screen.getByTestId('wh-ids')).not.toHaveTextContent('wh-cross-branch');
+
+    await user.click(screen.getByRole('button', { name: 'Select Foreign WH' }));
+    await user.click(screen.getByRole('button', { name: 'Select Cross-Branch WH' }));
+    expect(screen.getByTestId('sel-wh')).toHaveTextContent('none');
+  });
 });
 

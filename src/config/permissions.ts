@@ -94,6 +94,24 @@ export const PERMISSIONS = {
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
+export const PLATFORM_PERMISSION_CODES: readonly PermissionCode[] = [
+  PERMISSIONS.PLATFORM_COMPANY_VIEW,
+  PERMISSIONS.PLATFORM_COMPANY_CREATE,
+  PERMISSIONS.PLATFORM_COMPANY_UPDATE,
+  PERMISSIONS.PLATFORM_USER_VIEW,
+  PERMISSIONS.PLATFORM_USER_MANAGE,
+  PERMISSIONS.PLATFORM_AUDIT_VIEW,
+  PERMISSIONS.PLATFORM_SUPPORT_ACCESS,
+  PERMISSIONS.PLATFORM_CONFIG_MANAGE,
+  PERMISSIONS.PLATFORM_BACKGROUND_JOB_VIEW,
+];
+
+export function hasAnyPlatformPermission(
+  grantedPermissions: ReadonlySet<string> | readonly string[]
+): boolean {
+  return hasAnyPermission(grantedPermissions, PLATFORM_PERMISSION_CODES);
+}
+
 export function hasPermission(
   grantedPermissions: ReadonlySet<string> | readonly string[],
   required: string

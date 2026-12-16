@@ -176,17 +176,16 @@ function isPlatformEndpoint(url?: string): boolean {
   return normalizeUrlPath(url).startsWith('/platform');
 }
 
+const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
+
 interface RetriableAxiosConfig extends InternalAxiosRequestConfig {
   _retriedAfterRefresh?: boolean;
+  _retriedAfterCsrf?: boolean;
 }
 
 let csrfBootstrapInFlight: Promise<string | null> | null = null;
 
-async function ensureCsrfToken(): Promise<string | null> {
-  const fromCookie = readCookieValue('XSRF-TOKEN');
-  if (fromCookie) {
-    return fromCookie;
-  }
+async function fetchCsrfFromServer(): Promise<string | null> {
   if (!csrfBootstrapInFlight) {
     csrfBootstrapInFlight = axios
       .get<ApiResponse<{ token: string; headerName: string }>>(`${env.apiBaseUrl}/auth/csrf`, {
@@ -200,6 +199,14 @@ async function ensureCsrfToken(): Promise<string | null> {
       });
   }
   return csrfBootstrapInFlight;
+}
+
+async function ensureCsrfToken(): Promise<string | null> {
+  const fromCookie = readCookieValue('XSRF-TOKEN');
+  if (fromCookie) {
+    return fromCookie;
+  }
+  return fetchCsrfFromServer();
 }
 
 export const apiClient = axios.create({
@@ -239,14 +246,18 @@ apiClient.interceptors.request.use(async (config) => {
     }
   }
 
-  if (
-    config.method?.toUpperCase() === 'POST' &&
-    COOKIE_CSRF_PATHS.has(path) &&
-    !config.headers['X-XSRF-TOKEN']
-  ) {
-    const csrfToken = await ensureCsrfToken();
-    if (csrfToken) {
-      config.headers['X-XSRF-TOKEN'] = csrfToken;
+  const method = config.method?.toUpperCase() ?? 'GET';
+  if (!SAFE_HTTP_METHODS.has(method) && !config.headers['X-XSRF-TOKEN']) {
+    if (COOKIE_CSRF_PATHS.has(path)) {
+      const csrfToken = await ensureCsrfToken();
+      if (csrfToken) {
+        config.headers['X-XSRF-TOKEN'] = csrfToken;
+      }
+    } else if (path.startsWith('/auth/') || path.startsWith('/customer-portal/auth/') || !config.headers.Authorization) {
+      const existingCsrf = readCookieValue('XSRF-TOKEN');
+      if (existingCsrf) {
+        config.headers['X-XSRF-TOKEN'] = existingCsrf;
+      }
     }
   }
 
@@ -256,32 +267,85 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401 && error.config) {
+    if (axios.isAxiosError(error) && error.config) {
       const originalConfig = error.config as RetriableAxiosConfig;
       const path = normalizeUrlPath(originalConfig.url);
-      const shouldSkipRetry = SKIP_401_RETRY_PATHS.some((prefix) => path.startsWith(prefix));
+      const method = originalConfig.method?.toUpperCase() ?? 'GET';
 
-      if (!shouldSkipRetry && !originalConfig._retriedAfterRefresh) {
-        originalConfig._retriedAfterRefresh = true;
-        const portalCall = isPortalEndpoint(path);
+      // Recover once when backend rejects a cookie-scoped auth request due to missing/stale CSRF token
+      const payload = error.response?.data as ApiResponse<unknown> | undefined;
+      const isCsrfError =
+        error.response?.status === 403 &&
+        Array.isArray(payload?.errors) &&
+        payload.errors.some((item) => item.code === 'CSRF_TOKEN_INVALID');
 
-        try {
-          const nextToken = portalCall
-            ? await authSessionStore.refreshPortalToken()
-            : await authSessionStore.refreshEmployeeToken();
-
-          if (nextToken) {
-            originalConfig.headers.Authorization = `Bearer ${nextToken}`;
-            return apiClient.request(originalConfig);
-          }
-        } catch {
-          // Handled via expired notification below
+      if (isCsrfError && !SAFE_HTTP_METHODS.has(method) && !originalConfig._retriedAfterCsrf) {
+        originalConfig._retriedAfterCsrf = true;
+        const freshCsrf = await fetchCsrfFromServer();
+        if (freshCsrf) {
+          originalConfig.headers['X-XSRF-TOKEN'] = freshCsrf;
+          return apiClient.request(originalConfig);
         }
+      }
 
-        if (portalCall) {
-          authSessionStore.notifyPortalSessionExpired();
-        } else {
-          authSessionStore.notifyEmployeeSessionExpired();
+      if (error.response?.status === 401) {
+        const shouldSkipRetry = SKIP_401_RETRY_PATHS.some((prefix) => path.startsWith(prefix));
+
+        if (!shouldSkipRetry && !originalConfig._retriedAfterRefresh) {
+          originalConfig._retriedAfterRefresh = true;
+          const portalCall = isPortalEndpoint(path);
+          const originalCompanyHeader = originalConfig.headers['X-Company-Id'];
+          const originalCompanyId =
+            typeof originalCompanyHeader === 'string' ? originalCompanyHeader : undefined;
+
+          try {
+            const nextToken = portalCall
+              ? await authSessionStore.refreshPortalToken()
+              : await authSessionStore.refreshEmployeeToken();
+
+            if (nextToken) {
+              if (!portalCall) {
+                const currentCompanyId = authSessionStore.getEmployeeActiveCompanyId();
+                if (!authSessionStore.getEmployeeAccessToken()) {
+                  return Promise.reject(
+                    new NormalizedApiError({
+                      code: 'SESSION_CLEARED',
+                      message: 'Session ended before request retry could complete.',
+                      status: 401,
+                    })
+                  );
+                }
+                if (originalCompanyId && currentCompanyId !== originalCompanyId) {
+                  return Promise.reject(
+                    new NormalizedApiError({
+                      code: 'COMPANY_CONTEXT_CHANGED',
+                      message: 'Active company context changed before request retry.',
+                      status: 409,
+                    })
+                  );
+                }
+              } else if (!authSessionStore.getPortalAccessToken()) {
+                return Promise.reject(
+                  new NormalizedApiError({
+                    code: 'SESSION_CLEARED',
+                    message: 'Portal session ended before request retry could complete.',
+                    status: 401,
+                  })
+                );
+              }
+
+              originalConfig.headers.Authorization = `Bearer ${nextToken}`;
+              return apiClient.request(originalConfig);
+            }
+          } catch {
+            // Handled via expired notification below
+          }
+
+          if (portalCall) {
+            authSessionStore.notifyPortalSessionExpired();
+          } else {
+            authSessionStore.notifyEmployeeSessionExpired();
+          }
         }
       }
     }

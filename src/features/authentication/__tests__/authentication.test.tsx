@@ -383,5 +383,69 @@ describe('Phase 15.3 Authentication Flows & Session Isolation', () => {
     });
     expect(screen.getByTestId('emp')).toHaveTextContent('authenticated');
   });
+
+  it('prevents an in-flight session restoration from resurrecting state after logout', async () => {
+    let resolveRefresh!: (val: Awaited<ReturnType<typeof authService.refresh>>) => void;
+    vi.spyOn(authService, 'refresh').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        })
+    );
+    vi.spyOn(authService, 'logout').mockResolvedValue();
+
+    function RaceProbe() {
+      const { status, restoreSession, logout } = useEmployeeAuth();
+      return (
+        <div>
+          <span data-testid="race-status">{status}</span>
+          <button type="button" onClick={() => void restoreSession()}>
+            Start Refresh
+          </button>
+          <button type="button" onClick={() => void logout()}>
+            Sign Out Now
+          </button>
+        </div>
+      );
+    }
+
+    const user = userEvent.setup();
+    render(
+      <AppProviders
+        queryClient={createTestQueryClient()}
+        disableAutoRestore
+        employeeAuthInitialState={{ status: 'unauthenticated', accessToken: null }}
+      >
+        <RaceProbe />
+      </AppProviders>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Start Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Sign Out Now' }));
+
+    await act(async () => {
+      resolveRefresh({
+        tokenType: 'Bearer',
+        accessToken: 'stale-restored-jwt',
+        expiresInSeconds: 900,
+        user: {
+          id: 'u-1',
+          fullName: 'User',
+          email: 'user@addis.com',
+          phoneNumber: null,
+          actorType: 'INTERNAL_USER',
+          accountStatus: 'ACTIVE',
+          emailVerified: true,
+        },
+        activeCompany: null,
+        memberships: [],
+        requiresCompanySelection: true,
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('race-status')).toHaveTextContent('unauthenticated');
+    expect(authSessionStore.getEmployeeAccessToken()).toBeNull();
+  });
 });
 
