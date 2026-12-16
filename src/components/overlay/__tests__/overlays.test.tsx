@@ -205,8 +205,10 @@ describe('Category F overlays & Solution 3 accessibility contract', () => {
     expect(screen.getByRole('dialog', { name: 'Filter Drawer' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Filter Drawer' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Drawer' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Row Menu' }));
+    expect(screen.getByRole('menuitem', { name: 'View Details' })).toHaveFocus();
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onEdit).toHaveBeenCalledTimes(1);
 
@@ -214,6 +216,40 @@ describe('Category F overlays & Solution 3 accessibility contract', () => {
     expect(screen.getByText('Popover content')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByText('Popover content')).not.toBeInTheDocument();
+  });
+
+  it('supports DropdownMenu keyboard open via ArrowDown, End/Home navigation, and Escape trigger focus restore', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+
+    render(
+      <DropdownMenu
+        trigger={<Button variant="outline">Actions</Button>}
+        items={[
+          { id: 'view', label: 'View' },
+          { id: 'disabled', label: 'Locked', disabled: true },
+          { id: 'delete', label: 'Delete', onSelect: onDelete },
+        ]}
+      />
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'View' })).toHaveFocus();
+
+    await user.keyboard('{End}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('menuitem', { name: 'View' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });
 

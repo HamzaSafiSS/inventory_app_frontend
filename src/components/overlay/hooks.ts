@@ -134,10 +134,10 @@ export interface UseFocusTrapOptions {
 /**
  * Enforces Solution 3 / Phase 3.3 F.1 keyboard accessibility:
  * - Captures trigger element prior to open
- * - Moves initial focus to `initialFocusRef`, first focusable, or container
+ * - Moves initial focus synchronously to `initialFocusRef`, first focusable, or container
  * - Traps Tab / Shift+Tab inside container
  * - Handles Escape dismissal unless `escapeDisabled`
- * - Restores focus on close with detached-trigger fallback to `<main>`
+ * - Restores focus synchronously on close (after background inertness cleanup) with detached-trigger fallback to `<main>`
  */
 export function useFocusTrap({
   active,
@@ -174,13 +174,11 @@ export function useFocusTrap({
       (explicitReturn && 'current' in explicitReturn ? explicitReturn.current : explicitReturn) ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
-    const frameId = window.requestAnimationFrame(() => {
-      const target =
-        initialFocusRefHolder.current?.current ??
-        getFocusableElements(container)[0] ??
-        container;
-      target.focus({ preventScroll: true });
-    });
+    const target =
+      initialFocusRefHolder.current?.current ??
+      getFocusableElements(container)[0] ??
+      container;
+    target.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -224,23 +222,20 @@ export function useFocusTrap({
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.cancelAnimationFrame(frameId);
       document.removeEventListener('keydown', handleKeyDown);
 
-      window.requestAnimationFrame(() => {
-        if (capturedTrigger && capturedTrigger.isConnected) {
-          capturedTrigger.focus({ preventScroll: true });
-          return;
-        }
+      if (capturedTrigger && capturedTrigger.isConnected) {
+        capturedTrigger.focus({ preventScroll: true });
+        return;
+      }
 
-        const fallbackMain = document.querySelector<HTMLElement>('main');
-        if (fallbackMain) {
-          if (!fallbackMain.hasAttribute('tabindex')) {
-            fallbackMain.setAttribute('tabindex', '-1');
-          }
-          fallbackMain.focus({ preventScroll: true });
+      const fallbackMain = document.querySelector<HTMLElement>('main');
+      if (fallbackMain) {
+        if (!fallbackMain.hasAttribute('tabindex')) {
+          fallbackMain.setAttribute('tabindex', '-1');
         }
-      });
+        fallbackMain.focus({ preventScroll: true });
+      }
     };
   }, [active, containerRef]);
 }

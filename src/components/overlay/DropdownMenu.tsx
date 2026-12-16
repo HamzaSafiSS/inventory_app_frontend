@@ -38,22 +38,43 @@ export function DropdownMenu({
   className,
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
+  const [initialFocusTarget, setInitialFocusTarget] = useState<'first' | 'last'>('first');
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const itemsRef = useRef(items);
+  const initialFocusTargetRef = useRef(initialFocusTarget);
   const menuId = useId();
+
+  useEffect(() => {
+    itemsRef.current = items;
+    initialFocusTargetRef.current = initialFocusTarget;
+  });
 
   const enabledIndices = items
     .map((item, idx) => (item.disabled ? -1 : idx))
     .filter((idx) => idx !== -1);
 
+  const restoreTriggerFocus = () => {
+    const triggerButton = containerRef.current?.querySelector<HTMLElement>(
+      '[aria-haspopup="menu"]'
+    );
+    triggerButton?.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
     if (!open) return;
 
-    const firstEnabledIndex = items.findIndex((item) => !item.disabled);
-    if (firstEnabledIndex >= 0) {
-      window.requestAnimationFrame(() => {
-        itemRefs.current[firstEnabledIndex]?.focus();
-      });
+    const currentItems = itemsRef.current;
+    const currentEnabled = currentItems
+      .map((item, idx) => (item.disabled ? -1 : idx))
+      .filter((idx) => idx !== -1);
+
+    if (currentEnabled.length > 0) {
+      const targetIndex =
+        initialFocusTargetRef.current === 'last'
+          ? currentEnabled[currentEnabled.length - 1]
+          : currentEnabled[0];
+      itemRefs.current[targetIndex]?.focus();
     }
 
     const onPointerDown = (event: MouseEvent) => {
@@ -63,7 +84,9 @@ export function DropdownMenu({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
+        restoreTriggerFocus();
       }
     };
     document.addEventListener('mousedown', onPointerDown);
@@ -72,7 +95,7 @@ export function DropdownMenu({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, items]);
+  }, [open]);
 
   const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (enabledIndices.length === 0) return;
@@ -101,14 +124,27 @@ export function DropdownMenu({
     typeof triggerProps.onClick === 'function'
       ? (triggerProps.onClick as (e: unknown) => void)
       : undefined;
+  const existingOnKeyDown =
+    typeof triggerProps.onKeyDown === 'function'
+      ? (triggerProps.onKeyDown as (e: unknown) => void)
+      : undefined;
 
   const enhancedTrigger = cloneElement(trigger, {
     'aria-haspopup': 'menu',
     'aria-expanded': open,
     'aria-controls': open ? menuId : undefined,
     onClick: (event: unknown) => {
+      setInitialFocusTarget('first');
       setOpen((prev) => !prev);
       existingOnClick?.(event);
+    },
+    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
+      if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        setInitialFocusTarget(event.key === 'ArrowUp' ? 'last' : 'first');
+        setOpen(true);
+      }
+      existingOnKeyDown?.(event);
     },
   });
 
