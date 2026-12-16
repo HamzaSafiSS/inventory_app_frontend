@@ -8,6 +8,7 @@ import { appRoutes } from '../../routes/router';
 import { authSessionStore } from '../../services/authSessionStore';
 import * as healthService from '../../services/healthService';
 import { organizationService } from '../../services/organizationService';
+import { portalService } from '../../services/portalService';
 import { createTestQueryClient } from '../../test/test-utils';
 
 function renderAtRoute(
@@ -181,6 +182,20 @@ describe('Phase 15.2/15.3 Application Layouts & Route Isolation', () => {
   });
 
   it('renders isolated Customer Portal layout under /portal/* without employee links, catalog, or returns', async () => {
+    vi.spyOn(portalService, 'listPortalOrders').mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 6,
+      totalElements: 0,
+      totalPages: 1,
+    });
+    vi.spyOn(portalService, 'listPortalNotifications').mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 5,
+      totalElements: 0,
+      totalPages: 1,
+    });
     const user = userEvent.setup();
     renderAtRoute('/portal');
 

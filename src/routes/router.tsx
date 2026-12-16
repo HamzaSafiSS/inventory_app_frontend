@@ -41,7 +41,15 @@ import { ReturnsPage } from '../features/returns/ReturnsPage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { AdminMonitoringPage } from '../features/notifications/AdminMonitoringPage';
 import {
-  CustomerPortalFoundationPage,
+  PortalCreateOrderPage,
+  PortalDashboardPage,
+  PortalNotificationsPage,
+  PortalOrderDetailPage,
+  PortalOrdersPage,
+  PortalOrderTrackingPage,
+  PortalProfilePage,
+} from '../features/portal';
+import {
   ModuleRoutePlaceholderPage,
   NotFoundPage,
   PlatformFoundationPage,
@@ -462,34 +470,14 @@ export const appRoutes = [
       </RequirePortalAuth>
     ),
     children: [
-      { index: true, element: <CustomerPortalFoundationPage /> },
-      {
-        path: 'orders',
-        element: (
-          <ModuleRoutePlaceholderPage
-            title="My Orders"
-            description="Customer portal order history shell. Order workflows follow in later phases."
-          />
-        ),
-      },
-      {
-        path: 'orders/new',
-        element: (
-          <ModuleRoutePlaceholderPage
-            title="Place Order"
-            description="SKU/variant order entry shell (customer catalog deferred in v1 per GAP-03)."
-          />
-        ),
-      },
-      {
-        path: 'profile',
-        element: (
-          <ModuleRoutePlaceholderPage
-            title="Profile & Addresses"
-            description="Read-only linked customer profile and addresses shell (GAP-05)."
-          />
-        ),
-      },
+      { index: true, element: <PortalDashboardPage /> },
+      { path: 'orders', element: <PortalOrdersPage /> },
+      { path: 'orders/new', element: <PortalCreateOrderPage /> },
+      { path: 'orders/:orderId', element: <PortalOrderDetailPage /> },
+      { path: 'orders/:orderId/tracking', element: <PortalOrderTrackingPage /> },
+      { path: 'profile', element: <PortalProfilePage /> },
+      { path: 'notifications', element: <PortalNotificationsPage /> },
+      { path: 'notifications/preferences', element: <PortalNotificationsPage /> },
       { path: '*', element: <NotFoundPage returnTo="/portal" returnLabel="Return to Portal Home" /> },
     ],
   },

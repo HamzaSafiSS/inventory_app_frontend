@@ -8,6 +8,7 @@ import { PERMISSIONS } from '../../config/permissions';
 import { appRoutes } from '../../routes/router';
 import { authSessionStore } from '../../services/authSessionStore';
 import * as healthService from '../../services/healthService';
+import { portalService } from '../../services/portalService';
 import { createTestQueryClient } from '../../test/test-utils';
 
 const EMPLOYEE_AUTH_FIXTURE = {
@@ -123,11 +124,26 @@ describe('Application foundation routing, layout isolation, and health status', 
     expect(await screen.findByRole('alert')).toHaveTextContent(/backend unreachable/i);
   });
 
-  it('renders the isolated customer portal route group without linking to employee workspace', () => {
+  it('renders the isolated customer portal route group without linking to employee workspace', async () => {
+    vi.spyOn(portalService, 'listPortalOrders').mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 6,
+      totalElements: 0,
+      totalPages: 1,
+    });
+    vi.spyOn(portalService, 'listPortalNotifications').mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 5,
+      totalElements: 0,
+      totalPages: 1,
+    });
+
     renderRoute('/portal');
 
     expect(screen.getByRole('heading', { name: /customer portal/i })).toBeInTheDocument();
-    expect(screen.getByText(/strictly isolated/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no seller account linked yet/i)).toBeInTheDocument();
 
     const links = screen.getAllByRole('link');
     expect(links.some((link) => link.getAttribute('href') === '/')).toBe(false);
