@@ -26,6 +26,7 @@ import { usePortalAuth } from '../authentication/PortalAuthContext';
 import {
   ACTIVE_PORTAL_ORDER_STATUSES,
   IN_TRANSIT_PORTAL_ORDER_STATUSES,
+  buildLinkedScopeKey,
   formatReservationNotice,
 } from './portalUtils';
 
@@ -38,21 +39,22 @@ export function PortalDashboardPage() {
   const primaryCompany = linkedCompanies[0] ?? null;
   const activeCompany =
     linkedCompanies.find((c) => c.companyId === selectedCompanyId) ?? primaryCompany;
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
   const ordersQuery = useQuery({
-    queryKey: ['portal', 'orders', 'dashboard', account?.id, primaryCompany?.companyId],
+    queryKey: ['portal', 'orders', 'dashboard', account?.id, linkedScopeKey],
     queryFn: () => portalService.listPortalOrders({ page: 0, size: 6, sort: 'createdAt,desc' }),
     enabled: Boolean(account?.id),
   });
 
   const notificationsQuery = useQuery({
-    queryKey: ['portal', 'notifications', 'dashboard', account?.id],
+    queryKey: ['portal', 'notifications', 'dashboard', account?.id, linkedScopeKey],
     queryFn: () => portalService.listPortalNotifications({ page: 0, size: 3 }),
     enabled: Boolean(account?.id),
   });
 
   const unreadCountQuery = useQuery({
-    queryKey: ['portal', 'notifications', 'unread-count', account?.id],
+    queryKey: ['portal', 'notifications', 'unread-count', account?.id, linkedScopeKey],
     queryFn: () => portalService.listPortalNotifications({ unreadOnly: true, page: 0, size: 1 }),
     enabled: Boolean(account?.id),
   });
@@ -172,13 +174,12 @@ export function PortalDashboardPage() {
             </div>
           </Card>
 
-          {linkedCompanies.length > 1 && primaryCompany && (
+          {linkedCompanies.length > 1 && activeCompany && (
             <InlineNotice tone="info">
-              Your account is linked to {linkedCompanies.length} seller companies. Order history
-              and notifications currently display records for your primary linked seller (
-              <strong>{primaryCompany.companyName}</strong>). You can place orders and inspect
-              addresses for any linked seller, and open secondary-seller orders directly via their
-              order link.
+              Your account is linked to {linkedCompanies.length} seller companies. Orders and
+              notifications shown below aggregate all active linked sellers, while{' '}
+              <strong>{activeCompany.companyName}</strong> is selected as your default seller for
+              new orders and saved addresses.
             </InlineNotice>
           )}
         </div>

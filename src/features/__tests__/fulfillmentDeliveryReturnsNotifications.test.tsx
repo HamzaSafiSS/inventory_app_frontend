@@ -6,6 +6,7 @@ import { AppProviders } from '../../app/providers';
 import { PERMISSIONS } from '../../config/permissions';
 import { appRoutes } from '../../routes/router';
 import { authSessionStore } from '../../services/authSessionStore';
+import { catalogService } from '../../services/catalogService';
 import { deliveryService } from '../../services/deliveryService';
 import { fulfillmentService } from '../../services/fulfillmentService';
 import * as healthService from '../../services/healthService';
@@ -250,6 +251,12 @@ describe('Phase 15.4 Fulfillment, Delivery, Returns, and Notifications', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /confirm pod/i }));
     expect(await screen.findByText(/evidence references use url\/reference strings/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+    await user.click(screen.getByRole('button', { name: /record attempt/i }));
+    const attemptStatusSelect = await screen.findByLabelText(/attempt status/i);
+    expect(attemptStatusSelect).toHaveValue('CUSTOMER_UNAVAILABLE');
+    expect(screen.queryByRole('option', { name: 'ATTEMPTED' })).not.toBeInTheDocument();
   });
 
   it('validates 4-bucket return inspection totals before submitting internal return inspection', async () => {
@@ -344,6 +351,12 @@ describe('Phase 15.4 Fulfillment, Delivery, Returns, and Notifications', () => {
     const damagedInput = screen.getByLabelText('Damaged');
     await user.clear(damagedInput);
     await user.type(damagedInput, '2');
+
+    const dispositionSelect = screen.getByLabelText(/primary disposition/i);
+    expect(screen.getByRole('option', { name: /quarantine/i })).toHaveValue('QUARANTINED');
+    expect(screen.getByRole('option', { name: /reject return/i })).toHaveValue('REJECTED');
+    await user.selectOptions(dispositionSelect, 'QUARANTINED');
+    await user.selectOptions(dispositionSelect, 'MIXED');
 
     const saveBtn = screen.getByRole('button', { name: /save inspection/i });
     expect(saveBtn).toBeEnabled();
@@ -496,5 +509,261 @@ describe('Phase 15.4 Fulfillment, Delivery, Returns, and Notifications', () => {
     expect(
       await screen.findByText(/notification template management deferred \(gap-09\)/i)
     ).toBeInTheDocument();
+  });
+
+  it('validates and submits batch, expiry, and serial tracking fields during tracked return inspection', async () => {
+    const user = userEvent.setup();
+    const baseDetail = {
+      returnRequest: {
+        id: 'ret-tracked-1',
+        companyId: 'comp-1',
+        returnNumber: 'RET-TRK-001',
+        salesOrderId: 'so-1',
+        orderNumberSnapshot: 'SO-001',
+        customerId: 'cust-1',
+        customerNameSnapshot: 'Acme Buyer',
+        returnReason: 'Defective batch sample',
+        returnStatus: 'APPROVED',
+        currency: 'ETB',
+        requestedAt: '2026-06-01T10:00:00Z',
+        requestedBy: 'user-1',
+        approvedByUserId: 'user-1',
+        approvedAt: '2026-06-01T10:05:00Z',
+        rejectedByUserId: null,
+        rejectedAt: null,
+        rejectionReason: null,
+        completedAt: null,
+        notes: null,
+        createdAt: '2026-06-01T10:00:00Z',
+        updatedAt: '2026-06-01T10:05:00Z',
+      },
+      items: [
+        {
+          id: 'ret-item-1',
+          salesOrderItemId: 'so-item-1',
+          productVariantId: 'var-tracked-1',
+          receivingWarehouseId: 'wh-1',
+          skuSnapshot: 'SKU-TRK-1',
+          productNameSnapshot: 'Tracked Product',
+          variantNameSnapshot: 'Tracked Variant',
+          requestedQuantity: 2,
+          approvedQuantity: 2,
+          receivedQuantity: 0,
+          restockedQuantity: 0,
+          damagedQuantity: 0,
+          quarantinedQuantity: 0,
+          rejectedQuantity: 0,
+          returnCondition: 'OTHER',
+          originalUnitCost: 120,
+          originalCostLayerId: null,
+          currency: 'ETB',
+          inspections: [],
+        },
+      ],
+    };
+
+    vi.spyOn(returnsService, 'getReturn').mockResolvedValue(baseDetail);
+    vi.spyOn(catalogService, 'getVariant').mockResolvedValue({
+      id: 'var-tracked-1',
+      companyId: 'comp-1',
+      productId: 'prod-1',
+      productName: 'Tracked Product',
+      sku: 'SKU-TRK-1',
+      variantName: 'Tracked Variant',
+      barcode: null,
+      sellingPrice: 300,
+      currency: 'ETB',
+      unitOfMeasureId: 'uom-1',
+      unitSymbol: 'EA',
+      status: 'ACTIVE',
+      trackingConfiguration: {
+        id: 'tc-1',
+        companyId: 'comp-1',
+        productVariantId: 'var-tracked-1',
+        quantityTrackingEnabled: true,
+        serialTrackingEnabled: true,
+        batchTrackingEnabled: true,
+        expiryTrackingEnabled: true,
+        updatedAt: '2026-06-01T09:00:00Z',
+      },
+      attributes: [],
+      createdAt: '2026-06-01T09:00:00Z',
+      updatedAt: '2026-06-01T09:00:00Z',
+    });
+
+    const inspectSpy = vi
+      .spyOn(returnsService, 'inspectReturn')
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: {
+            message: 'Batch expiry does not match existing batch.',
+            errors: [{ code: 'BATCH_EXPIRY_MISMATCH', message: 'Batch expiry does not match existing batch.' }],
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        ...baseDetail,
+        returnRequest: { ...baseDetail.returnRequest, returnStatus: 'INSPECTED' },
+      });
+
+    renderWorkspaceRoute('/returns/ret-tracked-1', [
+      PERMISSIONS.REFUND_VIEW,
+      PERMISSIONS.REFUND_CREATE,
+      PERMISSIONS.PRODUCT_VIEW,
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: /inspect & disposition/i }));
+
+    const batchInput = await screen.findByLabelText(/batch number/i);
+    expect(await screen.findByText(/batch number is required for batch-tracked item SKU-TRK-1/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save inspection/i })).toBeDisabled();
+
+    await user.type(batchInput, 'LOT-TR-1');
+    await user.type(screen.getByLabelText(/expiry date/i), '2028-12-31');
+    expect(await screen.findByText(/restocked serial count \(0\) must match restocked quantity \(2\)/i)).toBeInTheDocument();
+
+    const restockSerials = screen.getByLabelText(/restocked serial numbers \(2\)/i);
+    await user.type(restockSerials, 'SN-1, SN-1');
+    expect(await screen.findByText(/duplicate serial numbers are not allowed for SKU-TRK-1/i)).toBeInTheDocument();
+
+    await user.clear(restockSerials);
+    const restockedInput = screen.getByLabelText('Restocked');
+    const damagedInput = screen.getByLabelText('Damaged');
+    await user.clear(restockedInput);
+    await user.type(restockedInput, '1');
+    await user.clear(damagedInput);
+    await user.type(damagedInput, '1');
+    await user.selectOptions(screen.getByLabelText(/primary disposition/i), 'MIXED');
+    await user.type(screen.getByLabelText(/manufacture date/i), '2026-01-01');
+    await user.type(screen.getByLabelText(/restocked serial numbers \(1\)/i), 'SN-1');
+    await user.type(screen.getByLabelText(/damaged serial numbers \(1\)/i), 'SN-2');
+
+    const saveButton = screen.getByRole('button', { name: /save inspection/i });
+    expect(saveButton).toBeEnabled();
+
+    // First submit displays backend validation error cleanly inside modal
+    await user.click(saveButton);
+    expect((await screen.findAllByText(/inspection failed/i)).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText(/batch expiry does not match existing batch/i)).length).toBeGreaterThanOrEqual(1);
+
+    // Second submit succeeds with complete tracking payload
+    await user.click(saveButton);
+    await waitFor(() => {
+      expect(inspectSpy).toHaveBeenLastCalledWith('ret-tracked-1', {
+        notes: undefined,
+        items: [
+          {
+            returnItemId: 'ret-item-1',
+            receivedQuantity: 2,
+            restockedQuantity: 1,
+            damagedQuantity: 1,
+            quarantinedQuantity: 0,
+            rejectedQuantity: 0,
+            disposition: 'MIXED',
+            inspectionNotes: undefined,
+            batchNumber: 'LOT-TR-1',
+            manufactureDate: '2026-01-01',
+            expiryDate: '2028-12-31',
+            restockedSerialNumbers: ['SN-1'],
+            damagedSerialNumbers: ['SN-2'],
+            quarantinedSerialNumbers: undefined,
+          },
+        ],
+      });
+    });
+  });
+
+  it('hides batch and serial tracking inputs for quantity-only return variants', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(returnsService, 'getReturn').mockResolvedValue({
+      returnRequest: {
+        id: 'ret-qty-only',
+        companyId: 'comp-1',
+        returnNumber: 'RET-QTY-001',
+        salesOrderId: 'so-2',
+        orderNumberSnapshot: 'SO-002',
+        customerId: 'cust-1',
+        customerNameSnapshot: 'Acme Buyer',
+        returnReason: 'Overordered',
+        returnStatus: 'APPROVED',
+        currency: 'ETB',
+        requestedAt: '2026-06-01T10:00:00Z',
+        requestedBy: 'user-1',
+        approvedByUserId: 'user-1',
+        approvedAt: '2026-06-01T10:05:00Z',
+        rejectedByUserId: null,
+        rejectedAt: null,
+        rejectionReason: null,
+        completedAt: null,
+        notes: null,
+        createdAt: '2026-06-01T10:00:00Z',
+        updatedAt: '2026-06-01T10:05:00Z',
+      },
+      items: [
+        {
+          id: 'ret-item-qty',
+          salesOrderItemId: 'so-item-qty',
+          productVariantId: 'var-qty-only',
+          receivingWarehouseId: 'wh-1',
+          skuSnapshot: 'SKU-QTY-1',
+          productNameSnapshot: 'Plain Product',
+          variantNameSnapshot: 'Plain Variant',
+          requestedQuantity: 2,
+          approvedQuantity: 2,
+          receivedQuantity: 0,
+          restockedQuantity: 0,
+          damagedQuantity: 0,
+          quarantinedQuantity: 0,
+          rejectedQuantity: 0,
+          returnCondition: 'OTHER',
+          originalUnitCost: null,
+          originalCostLayerId: null,
+          currency: 'ETB',
+          inspections: [],
+        },
+      ],
+    });
+    vi.spyOn(catalogService, 'getVariant').mockResolvedValue({
+      id: 'var-qty-only',
+      companyId: 'comp-1',
+      productId: 'prod-2',
+      productName: 'Plain Product',
+      sku: 'SKU-QTY-1',
+      variantName: 'Plain Variant',
+      barcode: null,
+      sellingPrice: 100,
+      currency: 'ETB',
+      unitOfMeasureId: 'uom-1',
+      unitSymbol: 'EA',
+      status: 'ACTIVE',
+      trackingConfiguration: {
+        id: 'tc-2',
+        companyId: 'comp-1',
+        productVariantId: 'var-qty-only',
+        quantityTrackingEnabled: true,
+        serialTrackingEnabled: false,
+        batchTrackingEnabled: false,
+        expiryTrackingEnabled: false,
+        updatedAt: '2026-06-01T09:00:00Z',
+      },
+      attributes: [],
+      createdAt: '2026-06-01T09:00:00Z',
+      updatedAt: '2026-06-01T09:00:00Z',
+    });
+
+    renderWorkspaceRoute('/returns/ret-qty-only', [
+      PERMISSIONS.REFUND_VIEW,
+      PERMISSIONS.REFUND_CREATE,
+      PERMISSIONS.PRODUCT_VIEW,
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: /inspect & disposition/i }));
+    expect(await screen.findByLabelText('Restocked')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/batch number/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/expiry date/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/restocked serial numbers/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save inspection/i })).toBeEnabled();
   });
 });

@@ -14,14 +14,16 @@ import { portalAuthService } from '../../services/portalAuthService';
 import { formatDate } from '../../utils/formatters';
 import { getStatusBadgeMeta } from '../../utils/statusBadges';
 import { usePortalAuth } from '../authentication/PortalAuthContext';
-import { formatLinkedAddress, resolvePortalErrorKind } from './portalUtils';
+import { buildLinkedScopeKey, formatLinkedAddress, resolvePortalErrorKind } from './portalUtils';
 
 export function PortalProfilePage() {
   const navigate = useNavigate();
   const { account, linkedCompanies, selectedCompanyId, selectLinkedCompany } = usePortalAuth();
 
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
+
   const profileQuery = useQuery({
-    queryKey: ['portal', 'profile', account?.id],
+    queryKey: ['portal', 'profile', account?.id, linkedScopeKey],
     queryFn: () => portalAuthService.getPortalProfile(),
     enabled: Boolean(account?.id),
   });
@@ -37,13 +39,13 @@ export function PortalProfilePage() {
         '');
 
   const linkedCustomerQuery = useQuery({
-    queryKey: ['portal', 'customer-detail', activeCustomerId],
+    queryKey: ['portal', 'customer-detail', account?.id, activeCustomerId],
     queryFn: () => portalAuthService.getLinkedCustomer(activeCustomerId),
     enabled: Boolean(activeCustomerId),
   });
 
   const addressesQuery = useQuery({
-    queryKey: ['portal', 'customer-addresses', activeCustomerId],
+    queryKey: ['portal', 'customer-addresses', account?.id, activeCustomerId],
     queryFn: () => portalAuthService.listLinkedCustomerAddresses(activeCustomerId),
     enabled: Boolean(activeCustomerId),
   });

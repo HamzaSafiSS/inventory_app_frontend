@@ -178,3 +178,15 @@ export function buildPortalShipmentSteps(shipment: CustomerShipmentTrackingView)
   });
 }
 
+export function buildLinkedScopeKey(
+  linkedCompanies: Array<{ companyId: string; customerId: string }>
+): string {
+  if (linkedCompanies.length === 0) {
+    return 'none';
+  }
+  return [...linkedCompanies]
+    .map((c) => `${c.companyId}:${c.customerId}`)
+    .sort()
+    .join('|');
+}
+

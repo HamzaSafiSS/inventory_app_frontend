@@ -44,7 +44,7 @@ export function CreateSalesOrderPage() {
   const [orderNumber, setOrderNumber] = useState('');
   const [customerId, setCustomerId] = useState('');
   const [deliveryAddressId, setDeliveryAddressId] = useState('');
-  const [orderSource, setOrderSource] = useState('STAFF');
+  const [orderSource, setOrderSource] = useState('INTERNAL_STAFF');
   const [externalSourceName, setExternalSourceName] = useState('');
   const [externalOrderRef, setExternalOrderRef] = useState('');
   const [primaryWarehouseId, setPrimaryWarehouseId] = useState(effectiveWarehouseId ?? '');
@@ -111,8 +111,10 @@ export function CreateSalesOrderPage() {
       salesService.createOrder({
         orderNumber: orderNumber.trim(),
         orderSource,
-        externalSourceName: orderSource === 'EXTERNAL' ? externalSourceName.trim() || undefined : undefined,
-        externalOrderReference: orderSource === 'EXTERNAL' ? externalOrderRef.trim() || undefined : undefined,
+        externalSourceName:
+          orderSource === 'EXTERNAL_INTEGRATION' ? externalSourceName.trim() || undefined : undefined,
+        externalOrderReference:
+          orderSource === 'EXTERNAL_INTEGRATION' ? externalOrderRef.trim() || undefined : undefined,
         customerId,
         deliveryAddressId: deliveryAddressId || undefined,
         primaryWarehouseId: primaryWarehouseId || undefined,
@@ -150,6 +152,13 @@ export function CreateSalesOrderPage() {
     setFormError(null);
     if (!orderNumber.trim() || !customerId) {
       setFormError('Order number and customer are required.');
+      return;
+    }
+    if (
+      orderSource === 'EXTERNAL_INTEGRATION' &&
+      (!externalSourceName.trim() || !externalOrderRef.trim())
+    ) {
+      setFormError('External source name and reference are required for EXTERNAL_INTEGRATION orders.');
       return;
     }
     if (lines.some((l) => !l.productVariantId || Number(l.quantity) <= 0)) {
@@ -191,8 +200,9 @@ export function CreateSalesOrderPage() {
                     value={orderSource}
                     onChange={(e) => setOrderSource(e.target.value)}
                     options={[
-                      { value: 'STAFF', label: 'STAFF' },
-                      { value: 'EXTERNAL', label: 'EXTERNAL' },
+                      { value: 'INTERNAL_STAFF', label: 'INTERNAL_STAFF' },
+                      { value: 'CASHIER', label: 'CASHIER' },
+                      { value: 'EXTERNAL_INTEGRATION', label: 'EXTERNAL_INTEGRATION' },
                     ]}
                   />
                 </FormField>
@@ -225,7 +235,7 @@ export function CreateSalesOrderPage() {
                   />
                 </FormField>
               </div>
-              {orderSource === 'EXTERNAL' && (
+              {orderSource === 'EXTERNAL_INTEGRATION' && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <FormField label="External Source Name">
                     <TextInput

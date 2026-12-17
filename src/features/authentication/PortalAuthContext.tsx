@@ -231,13 +231,19 @@ export function PortalAuthProvider({
     }
   }, [clearToUnauthenticated]);
 
-  const selectLinkedCompany = useCallback((companyId: string) => {
-    setState((prev) => {
-      const exists = prev.linkedCompanies.some((c) => c.companyId === companyId);
-      if (!exists) return prev;
-      return { ...prev, selectedCompanyId: companyId };
-    });
-  }, []);
+  const selectLinkedCompany = useCallback(
+    (companyId: string) => {
+      const exists = state.linkedCompanies.some((c) => c.companyId === companyId);
+      if (!exists || state.selectedCompanyId === companyId) return;
+      setState((prev) => {
+        const valid = prev.linkedCompanies.some((c) => c.companyId === companyId);
+        if (!valid) return prev;
+        return { ...prev, selectedCompanyId: companyId };
+      });
+      void queryClient.invalidateQueries({ queryKey: ['portal'] });
+    },
+    [queryClient, state.linkedCompanies, state.selectedCompanyId]
+  );
 
   const clearSessionMessage = useCallback(() => {
     setState((prev) => ({ ...prev, sessionMessage: null }));

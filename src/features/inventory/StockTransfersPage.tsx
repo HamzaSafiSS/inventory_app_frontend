@@ -69,12 +69,22 @@ export function StockTransfersPage() {
 
   const transfersQuery = useQuery({
     queryKey: ['inventory', 'transfers', companyId, effectiveWarehouseId, page],
-    queryFn: () =>
-      inventoryService.listTransfers({
-        sourceWarehouseId: effectiveWarehouseId,
+    queryFn: async () => {
+      const response = await inventoryService.listTransfers({
         page,
         size: 20,
-      }),
+      });
+      if (!effectiveWarehouseId) return response;
+      const items = response.items.filter(
+        (t) =>
+          t.sourceWarehouseId === effectiveWarehouseId ||
+          t.destinationWarehouseId === effectiveWarehouseId
+      );
+      return {
+        ...response,
+        items,
+      };
+    },
     enabled: Boolean(companyId) && !isZeroScopeRestricted && hasPermission(PERMISSIONS.INVENTORY_VIEW),
   });
 
@@ -293,7 +303,7 @@ export function StockTransfersPage() {
                 onChange={(e) => setSourceWarehouseId(e.target.value)}
                 options={[
                   { value: '', label: 'Select source...' },
-                  ...warehouses.map((w) => ({ value: w.id, label: w.warehouseName })),
+                  ...visibleWarehouses.map((w) => ({ value: w.id, label: w.warehouseName })),
                 ]}
               />
             </FormField>

@@ -187,9 +187,10 @@ export function SalesOrdersPage() {
               }}
               options={[
                 { value: '', label: 'All Channels' },
-                { value: 'STAFF', label: 'STAFF' },
+                { value: 'INTERNAL_STAFF', label: 'INTERNAL_STAFF' },
+                { value: 'CASHIER', label: 'CASHIER' },
                 { value: 'CUSTOMER_PORTAL', label: 'CUSTOMER_PORTAL' },
-                { value: 'EXTERNAL', label: 'EXTERNAL' },
+                { value: 'EXTERNAL_INTEGRATION', label: 'EXTERNAL_INTEGRATION' },
               ]}
             />
           </>

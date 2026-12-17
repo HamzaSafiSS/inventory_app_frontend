@@ -23,6 +23,7 @@ import { Popover } from '../components/overlay/Popover';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
 import { usePortalAuth } from '../features/authentication/PortalAuthContext';
+import { buildLinkedScopeKey } from '../features/portal/portalUtils';
 import { env } from '../services/env';
 import { portalService } from '../services/portalService';
 import { formatDateTime } from '../utils/formatters';
@@ -66,9 +67,10 @@ export function PortalLayout({ children }: PortalLayoutProps) {
 
   const activeLinkedCompany =
     linkedCompanies.find((c) => c.companyId === selectedCompanyId) ?? linkedCompanies[0] ?? null;
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
   const unreadQuery = useQuery({
-    queryKey: ['portal', 'notifications', 'unread-header', account?.id],
+    queryKey: ['portal', 'notifications', 'unread-header', account?.id, linkedScopeKey],
     queryFn: () => portalService.listPortalNotifications({ unreadOnly: true, page: 0, size: 5 }),
     enabled: Boolean(account?.id),
     staleTime: 30_000,

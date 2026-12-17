@@ -22,7 +22,7 @@ import type { SalesOrderView } from '../../types/sales';
 import { formatDate } from '../../utils/formatters';
 import { getStatusBadgeMeta } from '../../utils/statusBadges';
 import { usePortalAuth } from '../authentication/PortalAuthContext';
-import { resolvePortalErrorKind } from './portalUtils';
+import { buildLinkedScopeKey, resolvePortalErrorKind } from './portalUtils';
 
 const ORDER_STATUS_OPTIONS = [
   { value: '', label: 'All statuses (current page)' },
@@ -54,9 +54,13 @@ export function PortalOrdersPage() {
   const [sort, setSort] = useState('createdAt,desc');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [sellerFilter, setSellerFilter] = useState('');
+  const activeSellerFilter =
+    sellerFilter && linkedCompanies.some((c) => c.companyId === sellerFilter) ? sellerFilter : '';
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
   const ordersQuery = useQuery({
-    queryKey: ['portal', 'orders', 'list', account?.id, page, size, sort],
+    queryKey: ['portal', 'orders', 'list', account?.id, linkedScopeKey, page, size, sort],
     queryFn: () => portalService.listPortalOrders({ page, size, sort }),
     enabled: Boolean(account?.id),
   });
@@ -70,6 +74,7 @@ export function PortalOrdersPage() {
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     return rawItems.filter((item) => {
+      if (activeSellerFilter && item.companyId !== activeSellerFilter) return false;
       if (statusFilter && item.status !== statusFilter) return false;
       if (!query) return true;
       const sellerName = companyNameById.get(item.companyId)?.toLowerCase() ?? '';
@@ -79,7 +84,7 @@ export function PortalOrdersPage() {
         sellerName.includes(query)
       );
     });
-  }, [rawItems, search, statusFilter, companyNameById]);
+  }, [rawItems, search, activeSellerFilter, statusFilter, companyNameById]);
 
   const totalElements = ordersQuery.data?.totalElements ?? 0;
   const totalPages = Math.max(1, ordersQuery.data?.totalPages ?? 1);
@@ -164,6 +169,15 @@ export function PortalOrdersPage() {
     ...(search.trim()
       ? [{ id: 'search', label: `Search: ${search.trim()}`, onRemove: () => setSearch('') }]
       : []),
+    ...(activeSellerFilter
+      ? [
+          {
+            id: 'seller',
+            label: `Seller: ${companyNameById.get(activeSellerFilter) ?? activeSellerFilter}`,
+            onRemove: () => setSellerFilter(''),
+          },
+        ]
+      : []),
     ...(statusFilter
       ? [
           {
@@ -219,6 +233,20 @@ export function PortalOrdersPage() {
             }
             filtersSlot={
               <>
+                {linkedCompanies.length > 1 && (
+                  <Select
+                    aria-label="Filter by seller company"
+                    value={activeSellerFilter}
+                    options={[
+                      { value: '', label: 'All linked sellers (current page)' },
+                      ...linkedCompanies.map((c) => ({
+                        value: c.companyId,
+                        label: c.companyName,
+                      })),
+                    ]}
+                    onChange={(e) => setSellerFilter(e.target.value)}
+                  />
+                )}
                 <Select
                   aria-label="Filter by order status"
                   value={statusFilter}
@@ -239,21 +267,14 @@ export function PortalOrdersPage() {
             activeChips={activeChips}
             onClearAll={() => {
               setSearch('');
+              setSellerFilter('');
               setStatusFilter('');
             }}
           />
 
-          {(search.trim() || statusFilter) && totalPages > 1 && (
+          {(search.trim() || statusFilter || activeSellerFilter) && totalPages > 1 && (
             <InlineNotice tone="info">
-              Search and status filters apply to the currently loaded page ({rawItems.length} orders).
-            </InlineNotice>
-          )}
-
-          {linkedCompanies.length > 1 && (
-            <InlineNotice tone="info">
-              Multi-seller accounts currently list orders for your primary linked seller (
-              <strong>{linkedCompanies[0].companyName}</strong>). Orders placed with other linked
-              sellers remain accessible via their direct order link.
+              Search, seller, and status filters apply to the currently loaded page ({rawItems.length} orders).
             </InlineNotice>
           )}
 

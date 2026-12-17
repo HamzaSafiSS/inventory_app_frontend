@@ -516,4 +516,111 @@ describe('Phase 15.4 Catalog, Inventory, and Procurement Modules', () => {
       expect(approveSpy).toHaveBeenCalledWith('po-pending', undefined);
     });
   });
+
+  it('scopes StockTransfersPage source warehouses to allowed warehouses and retains incoming transfers', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(organizationService, 'getHierarchy').mockResolvedValue([
+      {
+        branch: {
+          id: 'br-1',
+          companyId: 'comp-1',
+          branchCode: 'MAIN',
+          branchName: 'Main Branch',
+          address: null,
+          phoneNumber: null,
+          status: 'ACTIVE',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        warehouses: [
+          {
+            id: 'wh-1',
+            companyId: 'comp-1',
+            branchId: 'br-1',
+            warehouseCode: 'WH-01',
+            warehouseName: 'Central Warehouse',
+            address: null,
+            status: 'ACTIVE',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    ]);
+    const listTransfersSpy = vi.spyOn(inventoryService, 'listTransfers').mockResolvedValue({
+      items: [
+        {
+          id: 'trn-in',
+          companyId: 'comp-1',
+          transferNumber: 'TRN-IN-01',
+          sourceWarehouseId: 'wh-2',
+          destinationWarehouseId: 'wh-1',
+          status: 'IN_TRANSIT',
+          notes: 'Rebalance',
+          createdByUserId: 'emp-other',
+          dispatchedByUserId: 'emp-other',
+          dispatchedAt: '2026-12-16T06:15:00Z',
+          receivedByUserId: null,
+          completedAt: null,
+          items: [],
+          createdAt: '2026-12-16T06:00:00Z',
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    vi.spyOn(catalogService, 'listVariants').mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 200,
+      totalElements: 0,
+      totalPages: 1,
+    });
+
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/inventory/transfers'] });
+    render(
+      <AppProviders
+        queryClient={createTestQueryClient()}
+        disableAutoRestore
+        employeeAuthInitialState={{
+          status: 'authenticated',
+          accessToken: 'test-jwt',
+          user: {
+            id: 'emp-wh',
+            fullName: 'Warehouse Staff',
+            email: 'wh@addistech.com',
+            phoneNumber: null,
+            actorType: 'INTERNAL_USER',
+            accountStatus: 'ACTIVE',
+            emailVerified: true,
+          },
+          activeCompany: {
+            companyId: 'comp-1',
+            companyCode: 'ATC',
+            companyName: 'Addis Tech Trading',
+            membershipId: 'mem-wh',
+            roles: ['WAREHOUSE_STAFF'],
+            permissions: [
+              PERMISSIONS.INVENTORY_VIEW,
+              PERMISSIONS.STOCK_TRANSFER_CREATE,
+              PERMISSIONS.WAREHOUSE_VIEW,
+            ],
+            companyWideLocationAccess: false,
+            allowedBranchIds: ['br-1'],
+            allowedWarehouseIds: ['wh-1'],
+          },
+        }}
+      >
+        <RouterProvider router={router} />
+      </AppProviders>
+    );
+
+    expect((await screen.findAllByText('TRN-IN-01')).length).toBeGreaterThan(0);
+    expect(listTransfersSpy).toHaveBeenCalledWith({ page: 0, size: 20 });
+
+    await user.click(screen.getByRole('button', { name: /new transfer/i }));
+    const sourceSelect = await screen.findByLabelText(/source warehouse/i);
+    expect(sourceSelect).toContainHTML('Central Warehouse');
+    expect(sourceSelect).not.toContainHTML('Bole Store');
+  });
 });

@@ -582,7 +582,7 @@ describe('Phase 15.5 Customer Portal Dashboard, Orders, Entry, and Tracking', ()
     });
 
     const { unmount } = renderPortalRoute('/portal', { linkedCompanies: multiCompanies });
-    expect(await screen.findByText(/linked to 2 seller companies/i)).toBeInTheDocument();
+    expect(await screen.findByText(/aggregate all active linked sellers/i)).toBeInTheDocument();
     unmount();
 
     vi.spyOn(portalService, 'getPortalOrder').mockResolvedValue(SAMPLE_ORDER_DETAIL);
@@ -602,6 +602,62 @@ describe('Phase 15.5 Customer Portal Dashboard, Orders, Entry, and Tracking', ()
     await user.click(screen.getAllByRole('button', { name: /place & confirm/i })[0]);
     expect(await screen.findByText(/Quantity is required/i)).toBeInTheDocument();
     expect(createSpy).not.toHaveBeenCalled();
+  });
+
+  it('displays multi-seller orders with seller filter and refreshes portal queries on seller context switch', async () => {
+    const user = userEvent.setup();
+    const multiCompanies: LinkedCompanyView[] = [
+      ...LINKED_COMPANIES,
+      {
+        companyId: 'comp-2',
+        companyCode: 'NILE',
+        companyName: 'Nile Supply Co',
+        customerId: 'cust-2',
+        customerName: 'Selam Retail',
+        linkStatus: 'ACTIVE',
+        linkedAt: '2026-11-01T08:00:00Z',
+      },
+    ];
+
+    const secondaryOrder: SalesOrderView = {
+      ...SAMPLE_ORDER_SUMMARY,
+      id: 'ord-comp2',
+      companyId: 'comp-2',
+      orderNumber: 'ORD-NILE-202',
+      customerId: 'cust-2',
+      customerNameSnapshot: 'Selam Retail',
+    };
+
+    const listOrdersSpy = vi.spyOn(portalService, 'listPortalOrders').mockResolvedValue({
+      items: [SAMPLE_ORDER_SUMMARY, secondaryOrder],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+    });
+
+    const { unmount } = renderPortalRoute('/portal/orders', { linkedCompanies: multiCompanies });
+
+    expect(await screen.findByText('ORD-2026-901')).toBeInTheDocument();
+    expect(screen.getByText('ORD-NILE-202')).toBeInTheDocument();
+    expect(screen.getAllByText('Addis Tech Ltd').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Nile Supply Co').length).toBeGreaterThan(0);
+
+    await user.selectOptions(screen.getByLabelText(/filter by seller company/i), 'comp-2');
+    expect(screen.queryByText('ORD-2026-901')).not.toBeInTheDocument();
+    expect(screen.getByText('ORD-NILE-202')).toBeInTheDocument();
+    unmount();
+
+    const callsBeforeSwitch = listOrdersSpy.mock.calls.length;
+    renderPortalRoute('/portal', { linkedCompanies: multiCompanies });
+    await waitFor(() => {
+      expect(listOrdersSpy.mock.calls.length).toBeGreaterThan(callsBeforeSwitch);
+    });
+    const callsAfterMount = listOrdersSpy.mock.calls.length;
+    await user.selectOptions(screen.getByLabelText(/active linked seller company/i), 'comp-2');
+    await waitFor(() => {
+      expect(listOrdersSpy.mock.calls.length).toBeGreaterThan(callsAfterMount);
+    });
   });
 });
 

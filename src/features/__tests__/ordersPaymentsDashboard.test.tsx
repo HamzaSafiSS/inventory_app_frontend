@@ -272,6 +272,14 @@ describe('Phase 15.4 Dashboard, Sales Orders, and Payments', () => {
       createOrderView.getByRole('button', { name: /suggest warehouse split/i })
     ).toBeInTheDocument();
     await user.click(createOrderView.getByRole('button', { name: /add line/i }));
+    expect(createOrderView.getByRole('option', { name: 'INTERNAL_STAFF' })).toBeInTheDocument();
+    expect(createOrderView.getByRole('option', { name: 'CASHIER' })).toBeInTheDocument();
+    expect(createOrderView.getByRole('option', { name: 'EXTERNAL_INTEGRATION' })).toBeInTheDocument();
+    expect(createOrderView.queryByRole('option', { name: 'STAFF' })).not.toBeInTheDocument();
+    await user.selectOptions(createOrderView.getByDisplayValue('INTERNAL_STAFF'), 'EXTERNAL_INTEGRATION');
+    expect(
+      await createOrderView.findByText(/external source name/i)
+    ).toBeInTheDocument();
   });
 
   it('supports recording payments restricted strictly to CASH, BANK_TRANSFER, and MOBILE_MONEY', async () => {
@@ -317,5 +325,77 @@ describe('Phase 15.4 Dashboard, Sales Orders, and Payments', () => {
       expect(screen.getByLabelText('Mobile Money')).toBeInTheDocument();
     });
     expect(screen.queryByRole('radio', { name: /credit card|stripe/i })).not.toBeInTheDocument();
+  });
+
+  it('sends CustomerAddressType DELIVERY when adding a customer delivery address', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(salesService, 'listCustomers').mockResolvedValue({
+      items: [
+        {
+          id: 'cust-1',
+          companyId: 'comp-1',
+          customerType: 'BUSINESS',
+          customerName: 'Awash Retail PLC',
+          email: 'orders@awash.et',
+          phoneNumber: '+251911000111',
+          taxIdentificationNumber: null,
+          status: 'ACTIVE',
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    vi.spyOn(salesService, 'getCustomerDetail').mockResolvedValue({
+      id: 'cust-1',
+      companyId: 'comp-1',
+      customerType: 'BUSINESS',
+      customerName: 'Awash Retail PLC',
+      email: 'orders@awash.et',
+      phoneNumber: '+251911000111',
+      taxIdentificationNumber: null,
+      status: 'ACTIVE',
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+      contacts: [],
+      addresses: [],
+    });
+    const addAddressSpy = vi.spyOn(salesService, 'addCustomerAddress').mockResolvedValue({
+      id: 'addr-1',
+      companyId: 'comp-1',
+      customerId: 'cust-1',
+      addressType: 'DELIVERY',
+      country: 'Ethiopia',
+      region: null,
+      city: 'Addis Ababa',
+      subCity: null,
+      street: 'Bole Road',
+      addressDescription: null,
+      isDefault: true,
+      status: 'ACTIVE',
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    });
+
+    renderWorkspaceRoute('/customers', [PERMISSIONS.CUSTOMER_VIEW, PERMISSIONS.CUSTOMER_MANAGE]);
+
+    await user.click((await screen.findAllByRole('button', { name: /awash retail plc/i }))[0]);
+    const cityInput = await screen.findByPlaceholderText(/^city/i);
+    await user.clear(cityInput);
+    await user.type(cityInput, 'Addis Ababa');
+    await user.type(screen.getByPlaceholderText(/street/i), 'Bole Road');
+    await user.click(screen.getByRole('button', { name: /add address/i }));
+
+    await waitFor(() => {
+      expect(addAddressSpy).toHaveBeenCalledWith(
+        'cust-1',
+        expect.objectContaining({
+          addressType: 'DELIVERY',
+          city: 'Addis Ababa',
+        })
+      );
+    });
   });
 });

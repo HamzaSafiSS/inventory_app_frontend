@@ -21,6 +21,7 @@ import { formatDateTime, formatQuantity } from '../../utils/formatters';
 import { getStatusBadgeMeta } from '../../utils/statusBadges';
 import { usePortalAuth } from '../authentication/PortalAuthContext';
 import {
+  buildLinkedScopeKey,
   buildPortalOrderHistoryEntries,
   formatReservationNotice,
   isPortalOrderCancellable,
@@ -43,8 +44,10 @@ export function PortalOrderDetailPage() {
     correlationId?: string;
   } | null>(null);
 
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
+
   const orderQuery = useQuery({
-    queryKey: ['portal', 'orders', 'detail', account?.id, orderId],
+    queryKey: ['portal', 'orders', 'detail', account?.id, linkedScopeKey, orderId],
     queryFn: () => portalService.getPortalOrder(orderId!),
     enabled: Boolean(account?.id) && Boolean(orderId),
   });

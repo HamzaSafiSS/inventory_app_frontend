@@ -14,15 +14,20 @@ import { portalService } from '../../services/portalService';
 import { formatDateTime } from '../../utils/formatters';
 import { getStatusBadgeMeta } from '../../utils/statusBadges';
 import { usePortalAuth } from '../authentication/PortalAuthContext';
-import { buildPortalShipmentSteps, resolvePortalErrorKind } from './portalUtils';
+import {
+  buildLinkedScopeKey,
+  buildPortalShipmentSteps,
+  resolvePortalErrorKind,
+} from './portalUtils';
 
 export function PortalOrderTrackingPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
   const { account, linkedCompanies } = usePortalAuth();
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
   const trackingQuery = useQuery({
-    queryKey: ['portal', 'orders', 'tracking', account?.id, orderId],
+    queryKey: ['portal', 'orders', 'tracking', account?.id, linkedScopeKey, orderId],
     queryFn: () => portalService.getPortalOrderTracking(orderId!),
     enabled: Boolean(account?.id) && Boolean(orderId),
   });
@@ -53,9 +58,7 @@ export function PortalOrderTrackingPage() {
         description={
           kind === 'forbidden'
             ? 'You can only view shipment tracking for orders linked to your customer portal account.'
-            : kind === 'not-found' && linkedCompanies.length > 1
-              ? 'Shipment tracking could not be found. Note that tracking lookup currently supports orders under your primary linked seller company.'
-              : normalized?.message ?? 'Shipment tracking is currently unavailable.'
+            : normalized?.message ?? 'Shipment tracking is currently unavailable.'
         }
         correlationId={normalized?.correlationId}
         onRetry={kind === 'server' || kind === 'network' ? () => void trackingQuery.refetch() : undefined}

@@ -80,7 +80,7 @@ export function CustomersPage() {
   const addAddressMutation = useMutation({
     mutationFn: (payload: { city: string; street?: string; isDefault: boolean }) =>
       salesService.addCustomerAddress(selectedCustomerId!, {
-        addressType: 'SHIPPING',
+        addressType: 'DELIVERY',
         country: 'Ethiopia',
         city: payload.city,
         street: payload.street,

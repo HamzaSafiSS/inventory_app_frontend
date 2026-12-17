@@ -257,6 +257,8 @@ export function EmployeeAuthProvider({
     sessionEpochRef.current += 1;
     try {
       await authService.logoutAll();
+    } catch {
+      // Clear local session state even if server session already expired
     } finally {
       clearToUnauthenticated('unauthenticated', 'Signed out from all active sessions.');
     }

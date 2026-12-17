@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ClipboardCheck, DollarSign, Plus, XCircle } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import {
@@ -26,8 +26,10 @@ import { TextInput } from '../../components/ui/TextInput';
 import { PERMISSIONS } from '../../config/permissions';
 import { useActiveScope } from '../../hooks/useActiveScope';
 import { normalizeApiError } from '../../services/apiClient';
+import { catalogService } from '../../services/catalogService';
 import { returnsService } from '../../services/returnsService';
 import { salesService } from '../../services/salesService';
+import type { TrackingConfigurationView } from '../../types/catalog';
 import type {
   RefundDetailView,
   RefundView,
@@ -48,6 +50,12 @@ interface InspectionBucketDraft {
   rejectedQuantity: string;
   disposition: string;
   inspectionNotes: string;
+  batchNumber: string;
+  manufactureDate: string;
+  expiryDate: string;
+  restockedSerialsText: string;
+  damagedSerialsText: string;
+  quarantinedSerialsText: string;
 }
 
 function defaultInspectDraft(item: ReturnItemView): InspectionBucketDraft {
@@ -61,12 +69,26 @@ function defaultInspectDraft(item: ReturnItemView): InspectionBucketDraft {
     rejectedQuantity: '0',
     disposition: 'RESTOCK',
     inspectionNotes: '',
+    batchNumber: '',
+    manufactureDate: '',
+    expiryDate: '',
+    restockedSerialsText: '',
+    damagedSerialsText: '',
+    quarantinedSerialsText: '',
   };
+}
+
+function parseSerialNumbers(raw: string): string[] {
+  return raw
+    .split(/[\r\n,]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 }
 
 function validateInspectionDrafts(
   detail: ReturnDetailView | undefined,
-  drafts: Record<string, InspectionBucketDraft>
+  drafts: Record<string, InspectionBucketDraft>,
+  trackingByVariantId: Record<string, TrackingConfigurationView | null | undefined>
 ): { valid: boolean; message: string | null } {
   if (!detail) return { valid: false, message: 'No return loaded.' };
   for (const item of detail.items) {
@@ -86,6 +108,70 @@ function validateInspectionDrafts(
         message: `Bucket total (${sum}) for ${item.skuSnapshot} must equal received quantity (${received}).`,
       };
     }
+
+    const tracking = trackingByVariantId[item.productVariantId];
+    const touchesInventory = restocked + damaged + quarantined > 0.0001;
+    const restockedSerials = parseSerialNumbers(draft.restockedSerialsText);
+    const damagedSerials = parseSerialNumbers(draft.damagedSerialsText);
+    const quarantinedSerials = parseSerialNumbers(draft.quarantinedSerialsText);
+
+    if (tracking && touchesInventory) {
+      if (tracking.batchTrackingEnabled && !draft.batchNumber.trim()) {
+        return {
+          valid: false,
+          message: `Batch number is required for batch-tracked item ${item.skuSnapshot}.`,
+        };
+      }
+      if (tracking.expiryTrackingEnabled && !draft.expiryDate.trim()) {
+        return {
+          valid: false,
+          message: `Expiry date is required for expiry-tracked item ${item.skuSnapshot}.`,
+        };
+      }
+      if (
+        draft.manufactureDate.trim() &&
+        draft.expiryDate.trim() &&
+        draft.expiryDate < draft.manufactureDate
+      ) {
+        return {
+          valid: false,
+          message: `Expiry date cannot precede manufacture date for ${item.skuSnapshot}.`,
+        };
+      }
+      if (tracking.serialTrackingEnabled) {
+        if (!Number.isInteger(restocked) || !Number.isInteger(damaged) || !Number.isInteger(quarantined)) {
+          return {
+            valid: false,
+            message: `Serial-tracked quantities must be whole numbers for ${item.skuSnapshot}.`,
+          };
+        }
+        if (restockedSerials.length !== restocked) {
+          return {
+            valid: false,
+            message: `Restocked serial count (${restockedSerials.length}) must match restocked quantity (${restocked}) for ${item.skuSnapshot}.`,
+          };
+        }
+        if (damagedSerials.length !== damaged) {
+          return {
+            valid: false,
+            message: `Damaged serial count (${damagedSerials.length}) must match damaged quantity (${damaged}) for ${item.skuSnapshot}.`,
+          };
+        }
+        if (quarantinedSerials.length !== quarantined) {
+          return {
+            valid: false,
+            message: `Quarantined serial count (${quarantinedSerials.length}) must match quarantined quantity (${quarantined}) for ${item.skuSnapshot}.`,
+          };
+        }
+        const combined = [...restockedSerials, ...damagedSerials, ...quarantinedSerials];
+        if (new Set(combined).size !== combined.length) {
+          return {
+            valid: false,
+            message: `Duplicate serial numbers are not allowed for ${item.skuSnapshot}.`,
+          };
+        }
+      }
+    }
   }
   return { valid: true, message: null };
 }
@@ -94,6 +180,7 @@ export function ReturnsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { returnId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
   const { companyId: activeCompanyId, hasPermission } = useActiveScope();
@@ -124,6 +211,7 @@ export function ReturnsPage() {
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<SalesOrderDetailView | null>(null);
   const [returnReason, setReturnReason] = useState('');
+  const [returnCondition, setReturnCondition] = useState('OTHER');
   const [returnNotes, setReturnNotes] = useState('');
   const [returnQtyMap, setReturnQtyMap] = useState<Record<string, string>>({});
 
@@ -172,6 +260,33 @@ export function ReturnsPage() {
     enabled: Boolean(activeCompanyId) && Boolean(returnId) && canViewReturns,
   });
 
+  const detailVariantIds = useMemo(
+    () => Array.from(new Set((detailQuery.data?.items ?? []).map((item) => item.productVariantId))),
+    [detailQuery.data?.items]
+  );
+
+  const canViewProducts = hasPermission(PERMISSIONS.PRODUCT_VIEW);
+
+  const variantTrackingQuery = useQuery({
+    queryKey: ['returns', 'variant-tracking', activeCompanyId, detailVariantIds],
+    queryFn: async () => {
+      const entries = await Promise.all(
+        detailVariantIds.map(async (variantId) => {
+          const variant = await catalogService.getVariant(variantId);
+          return [variantId, variant.trackingConfiguration] as const;
+        })
+      );
+      return Object.fromEntries(entries) as Record<string, TrackingConfigurationView | null>;
+    },
+    enabled:
+      Boolean(activeCompanyId) &&
+      canInspectReturn &&
+      canViewProducts &&
+      detailVariantIds.length > 0,
+  });
+
+  const trackingByVariantId = variantTrackingQuery.data ?? {};
+
   const createReturnMutation = useMutation({
     mutationFn: () => {
       if (!selectedOrderDetail) throw new Error('Select a sales order');
@@ -180,7 +295,7 @@ export function ReturnsPage() {
         .map((item) => ({
           salesOrderItemId: item.id,
           quantity: Number(returnQtyMap[item.id]),
-          returnCondition: 'RETURNED_FOR_INSPECTION',
+          returnCondition,
         }));
       return returnsService.createReturn({
         salesOrderId: selectedOrderDetail.id,
@@ -233,6 +348,9 @@ export function ReturnsPage() {
         notes: inspectNotes.trim() || undefined,
         items: detailView.items.map((item) => {
           const d = inspectDrafts[item.id] ?? defaultInspectDraft(item);
+          const restockedSerials = parseSerialNumbers(d.restockedSerialsText);
+          const damagedSerials = parseSerialNumbers(d.damagedSerialsText);
+          const quarantinedSerials = parseSerialNumbers(d.quarantinedSerialsText);
           return {
             returnItemId: item.id,
             receivedQuantity: Number(d.receivedQuantity || 0),
@@ -242,6 +360,12 @@ export function ReturnsPage() {
             rejectedQuantity: Number(d.rejectedQuantity || 0),
             disposition: d.disposition,
             inspectionNotes: d.inspectionNotes.trim() || undefined,
+            batchNumber: d.batchNumber.trim() || undefined,
+            manufactureDate: d.manufactureDate || undefined,
+            expiryDate: d.expiryDate || undefined,
+            restockedSerialNumbers: restockedSerials.length > 0 ? restockedSerials : undefined,
+            damagedSerialNumbers: damagedSerials.length > 0 ? damagedSerials : undefined,
+            quarantinedSerialNumbers: quarantinedSerials.length > 0 ? quarantinedSerials : undefined,
           };
         }),
       }),
@@ -318,22 +442,73 @@ export function ReturnsPage() {
     },
   });
 
-  const openCreateReturnModal = async () => {
+  const openCreateReturnModal = async (preferredOrderId?: string) => {
     setCreateRetOpen(true);
-    if (!hasPermission(PERMISSIONS.ORDER_VIEW)) return;
+    if (!hasPermission(PERMISSIONS.ORDER_VIEW)) {
+      if (preferredOrderId) {
+        setSelectedOrderId(preferredOrderId);
+      }
+      return;
+    }
     try {
       const orders = await salesService.listOrders({ size: 50 });
-      setOrderOptions(orders.items);
-      if (orders.items[0]) {
-        const orderId = orders.items[0].id;
-        setSelectedOrderId(orderId);
-        const od = await salesService.getOrder(orderId);
+      const returnableStatuses = new Set(['PARTIALLY_DISPATCHED', 'DISPATCHED', 'DELIVERED']);
+      const eligibleOrders = orders.items.filter((o) => returnableStatuses.has(o.status));
+      const candidateOptions = eligibleOrders.length > 0 ? eligibleOrders : orders.items;
+      setOrderOptions(candidateOptions);
+      const initialOrderId =
+        (preferredOrderId && candidateOptions.some((o) => o.id === preferredOrderId)
+          ? preferredOrderId
+          : preferredOrderId) || candidateOptions[0]?.id;
+      if (initialOrderId) {
+        setSelectedOrderId(initialOrderId);
+        const od = await salesService.getOrder(initialOrderId);
         setSelectedOrderDetail(od);
       }
     } catch {
-      // Fallback to direct UUID input if needed.
+      if (preferredOrderId) {
+        setSelectedOrderId(preferredOrderId);
+      }
     }
   };
+
+  useEffect(() => {
+    const queryOrderId = searchParams.get('salesOrderId');
+    if (!queryOrderId || returnId || !canCreateReturn || !activeCompanyId) return;
+    let active = true;
+    const hydrateFromQuery = async () => {
+      try {
+        if (hasPermission(PERMISSIONS.ORDER_VIEW)) {
+          const orders = await salesService.listOrders({ size: 50 });
+          const returnableStatuses = new Set(['PARTIALLY_DISPATCHED', 'DISPATCHED', 'DELIVERED']);
+          const eligibleOrders = orders.items.filter((o) => returnableStatuses.has(o.status));
+          const candidateOptions = eligibleOrders.length > 0 ? eligibleOrders : orders.items;
+          const od = await salesService.getOrder(queryOrderId);
+          if (!active) return;
+          setOrderOptions(candidateOptions);
+          setSelectedOrderId(queryOrderId);
+          setSelectedOrderDetail(od);
+        } else {
+          await Promise.resolve();
+          if (!active) return;
+          setSelectedOrderId(queryOrderId);
+        }
+        setCreateRetOpen(true);
+        const next = new URLSearchParams(searchParams);
+        next.delete('salesOrderId');
+        setSearchParams(next, { replace: true });
+      } catch {
+        if (!active) return;
+        setSelectedOrderId(queryOrderId);
+        setCreateRetOpen(true);
+      }
+    };
+    void hydrateFromQuery();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, returnId, canCreateReturn, activeCompanyId]);
 
   const handleOrderSelectChange = async (orderId: string) => {
     setSelectedOrderId(orderId);
@@ -505,7 +680,7 @@ export function ReturnsPage() {
     const totalDamaged = detail?.items.reduce((sum, i) => sum + i.damagedQuantity, 0) ?? 0;
     const totalQuarantined = detail?.items.reduce((sum, i) => sum + i.quarantinedQuantity, 0) ?? 0;
     const totalRejected = detail?.items.reduce((sum, i) => sum + i.rejectedQuantity, 0) ?? 0;
-    const inspectionValidation = validateInspectionDrafts(detail, inspectDrafts);
+    const inspectionValidation = validateInspectionDrafts(detail, inspectDrafts, trackingByVariantId);
 
     return (
       <ContentContainer variant="workspace">
@@ -532,7 +707,13 @@ export function ReturnsPage() {
                 </>
               )}
               {canInspectReturn && (status === 'APPROVED' || status === 'RECEIVED') && (
-                <Button leadingIcon={ClipboardCheck} onClick={() => setInspectOpen(true)}>
+                <Button
+                  leadingIcon={ClipboardCheck}
+                  onClick={() => {
+                    inspectMutation.reset();
+                    setInspectOpen(true);
+                  }}
+                >
                   Inspect & Disposition
                 </Button>
               )}
@@ -678,14 +859,31 @@ export function ReturnsPage() {
           }
         >
           <div className="flex flex-col gap-4">
+            {inspectMutation.isError && (
+              <Alert
+                tone="error"
+                title="Inspection failed"
+                description={normalizeApiError(inspectMutation.error).message}
+              />
+            )}
+
             {!inspectionValidation.valid && inspectionValidation.message && (
-              <Alert tone="error" title="Bucket mismatch" description={inspectionValidation.message} />
+              <Alert tone="error" title="Inspection validation" description={inspectionValidation.message} />
             )}
 
             {detail?.items.map((item) => {
               const d = inspectDrafts[item.id] ?? defaultInspectDraft(item);
               const updateDraft = (patch: Partial<InspectionBucketDraft>) =>
                 setInspectDrafts((prev) => ({ ...prev, [item.id]: { ...d, ...patch } }));
+              const tracking = trackingByVariantId[item.productVariantId];
+              const showBatchFields = Boolean(
+                tracking && (tracking.batchTrackingEnabled || tracking.expiryTrackingEnabled)
+              );
+              const showSerialFields = Boolean(tracking?.serialTrackingEnabled);
+              const restockedNum = Number(d.restockedQuantity || 0);
+              const damagedNum = Number(d.damagedQuantity || 0);
+              const quarantinedNum = Number(d.quarantinedQuantity || 0);
+              const touchesInventory = restockedNum + damagedNum + quarantinedNum > 0.0001;
 
               return (
                 <Card key={item.id} className="flex flex-col gap-3">
@@ -753,12 +951,102 @@ export function ReturnsPage() {
                         { value: 'RESTOCK', label: 'Restock resaleable inventory' },
                         { value: 'MIXED', label: 'Mixed disposition' },
                         { value: 'DAMAGED', label: 'Damaged (non-sellable)' },
-                        { value: 'QUARANTINE', label: 'Quarantine (non-sellable)' },
-                        { value: 'REJECT', label: 'Reject return' },
+                        { value: 'QUARANTINED', label: 'Quarantine (non-sellable)' },
+                        { value: 'REJECTED', label: 'Reject return' },
                       ]}
                       onChange={(e) => updateDraft({ disposition: e.target.value })}
                     />
                   </FormField>
+
+                  {(showBatchFields || showSerialFields) && touchesInventory && (
+                    <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
+                      {showBatchFields && (
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          {tracking?.batchTrackingEnabled && (
+                            <FormField label="Batch Number" required htmlFor={`insp-batch-${item.id}`}>
+                              <TextInput
+                                id={`insp-batch-${item.id}`}
+                                placeholder="e.g. RET-BATCH-001"
+                                value={d.batchNumber}
+                                onChange={(e) => updateDraft({ batchNumber: e.target.value })}
+                              />
+                            </FormField>
+                          )}
+                          <FormField label="Manufacture Date" htmlFor={`insp-mfg-${item.id}`}>
+                            <TextInput
+                              id={`insp-mfg-${item.id}`}
+                              type="date"
+                              value={d.manufactureDate}
+                              onChange={(e) => updateDraft({ manufactureDate: e.target.value })}
+                            />
+                          </FormField>
+                          {tracking?.expiryTrackingEnabled && (
+                            <FormField label="Expiry Date" required htmlFor={`insp-exp-${item.id}`}>
+                              <TextInput
+                                id={`insp-exp-${item.id}`}
+                                type="date"
+                                value={d.expiryDate}
+                                onChange={(e) => updateDraft({ expiryDate: e.target.value })}
+                              />
+                            </FormField>
+                          )}
+                        </div>
+                      )}
+
+                      {showSerialFields && (
+                        <div className="flex flex-col gap-3">
+                          {restockedNum > 0 && (
+                            <FormField
+                              label={`Restocked Serial Numbers (${restockedNum})`}
+                              required
+                              htmlFor={`insp-restock-serials-${item.id}`}
+                              helperText="Enter comma- or newline-separated serial numbers returned to sellable stock."
+                            >
+                              <Textarea
+                                id={`insp-restock-serials-${item.id}`}
+                                rows={2}
+                                placeholder="SN-001, SN-002"
+                                value={d.restockedSerialsText}
+                                onChange={(e) => updateDraft({ restockedSerialsText: e.target.value })}
+                              />
+                            </FormField>
+                          )}
+                          {damagedNum > 0 && (
+                            <FormField
+                              label={`Damaged Serial Numbers (${damagedNum})`}
+                              required
+                              htmlFor={`insp-dam-serials-${item.id}`}
+                              helperText="Enter comma- or newline-separated serial numbers for damaged items."
+                            >
+                              <Textarea
+                                id={`insp-dam-serials-${item.id}`}
+                                rows={2}
+                                placeholder="SN-003"
+                                value={d.damagedSerialsText}
+                                onChange={(e) => updateDraft({ damagedSerialsText: e.target.value })}
+                              />
+                            </FormField>
+                          )}
+                          {quarantinedNum > 0 && (
+                            <FormField
+                              label={`Quarantined Serial Numbers (${quarantinedNum})`}
+                              required
+                              htmlFor={`insp-quar-serials-${item.id}`}
+                              helperText="Enter comma- or newline-separated serial numbers for quarantined items."
+                            >
+                              <Textarea
+                                id={`insp-quar-serials-${item.id}`}
+                                rows={2}
+                                placeholder="SN-004"
+                                value={d.quarantinedSerialsText}
+                                onChange={(e) => updateDraft({ quarantinedSerialsText: e.target.value })}
+                              />
+                            </FormField>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </Card>
               );
             })}
@@ -1072,6 +1360,21 @@ export function ReturnsPage() {
               onChange={(e) => setReturnReason(e.target.value)}
             />
           </FormField>
+          <FormField label="Return Condition" htmlFor="ret-condition" required>
+            <Select
+              id="ret-condition"
+              value={returnCondition}
+              options={[
+                { value: 'OTHER', label: 'Other / Pending Inspection' },
+                { value: 'UNOPENED', label: 'Unopened' },
+                { value: 'OPENED', label: 'Opened' },
+                { value: 'DAMAGED', label: 'Damaged' },
+                { value: 'DEFECTIVE', label: 'Defective' },
+                { value: 'USED', label: 'Used' },
+              ]}
+              onChange={(e) => setReturnCondition(e.target.value)}
+            />
+          </FormField>
           {selectedOrderDetail?.items.map((item) => (
             <FormField
               key={item.id}
@@ -1133,7 +1436,7 @@ export function ReturnsPage() {
         variant="warning"
         isLoading={settleRefundMutation.isPending}
         title="Record Refund Settlement"
-        impactSummary="Marks the refund as SETTLED after external cash, bank transfer, or mobile money payout. No automated payment gateway call occurs."
+        impactSummary="Marks the refund as RECORDED after external cash, bank transfer, or mobile money payout. No automated payment gateway call occurs."
         confirmLabel="Confirm Settlement"
         extraContent={
           <FormField label="External Payout Reference" htmlFor="settle-pay-ref">

@@ -88,6 +88,7 @@ export function DeliveriesPage() {
   const [assignNotes, setAssignNotes] = useState('');
 
   const [attemptOpen, setAttemptOpen] = useState(false);
+  const [attemptStatus, setAttemptStatus] = useState('CUSTOMER_UNAVAILABLE');
   const [attemptReason, setAttemptReason] = useState('');
   const [attemptNotes, setAttemptNotes] = useState('');
   const [attemptMarkFailed, setAttemptMarkFailed] = useState(false);
@@ -171,7 +172,7 @@ export function DeliveriesPage() {
   const attemptMutation = useMutation({
     mutationFn: (id: string) =>
       deliveryService.recordAttempt(id, {
-        attemptStatus: attemptMarkFailed ? 'FAILED' : 'ATTEMPTED',
+        attemptStatus: attemptMarkFailed ? 'FAILED' : attemptStatus,
         failureReason: attemptReason.trim(),
         notes: attemptNotes.trim() || undefined,
         markAsFailed: attemptMarkFailed,
@@ -630,6 +631,21 @@ export function DeliveriesPage() {
           }
         >
           <div className="flex flex-col gap-3">
+            <FormField label="Attempt Status" htmlFor="attempt-status" required>
+              <Select
+                id="attempt-status"
+                value={attemptMarkFailed ? 'FAILED' : attemptStatus}
+                disabled={attemptMarkFailed}
+                options={[
+                  { value: 'CUSTOMER_UNAVAILABLE', label: 'Customer Unavailable' },
+                  { value: 'ADDRESS_NOT_FOUND', label: 'Address Not Found' },
+                  { value: 'REFUSED', label: 'Refused by Recipient' },
+                  { value: 'RESCHEDULED', label: 'Rescheduled' },
+                  { value: 'FAILED', label: 'Failed Attempt' },
+                ]}
+                onChange={(e) => setAttemptStatus(e.target.value)}
+              />
+            </FormField>
             <FormField label="Attempt Outcome / Failure Reason" htmlFor="attempt-reason" required>
               <TextInput
                 id="attempt-reason"

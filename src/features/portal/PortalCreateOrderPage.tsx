@@ -18,7 +18,7 @@ import { portalService } from '../../services/portalService';
 import type { CreatePortalOrderCommand } from '../../types/portal';
 import { formatQuantity } from '../../utils/formatters';
 import { usePortalAuth } from '../authentication/PortalAuthContext';
-import { formatLinkedAddress } from './portalUtils';
+import { buildLinkedScopeKey, formatLinkedAddress } from './portalUtils';
 
 interface DraftOrderLine {
   key: string;
@@ -88,14 +88,15 @@ export function PortalCreateOrderPage() {
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
-  const { linkedCompanies, selectedCompanyId, selectLinkedCompany } = usePortalAuth();
+  const { account, linkedCompanies, selectedCompanyId, selectLinkedCompany } = usePortalAuth();
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
   const initialCustomerFromQuery = searchParams.get('customerId');
   const initialAddressFromQuery = searchParams.get('addressId');
   const reorderFromOrderId = searchParams.get('reorderFrom');
 
   const reorderQuery = useQuery({
-    queryKey: ['portal', 'orders', 'reorder-source', reorderFromOrderId],
+    queryKey: ['portal', 'orders', 'reorder-source', account?.id, linkedScopeKey, reorderFromOrderId],
     queryFn: () => portalService.getPortalOrder(reorderFromOrderId!),
     enabled: Boolean(reorderFromOrderId),
   });
@@ -146,7 +147,7 @@ export function PortalCreateOrderPage() {
   const lines = editedLines ?? reorderLines ?? fallbackLines;
 
   const addressesQuery = useQuery({
-    queryKey: ['portal', 'customer-addresses', customerId],
+    queryKey: ['portal', 'customer-addresses', account?.id, customerId],
     queryFn: () => portalAuthService.listLinkedCustomerAddresses(customerId),
     enabled: Boolean(customerId),
   });

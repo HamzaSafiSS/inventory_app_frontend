@@ -23,14 +23,15 @@ import { portalService } from '../../services/portalService';
 import type { NotificationPreferenceItem } from '../../types/operations';
 import { formatDateTime } from '../../utils/formatters';
 import { usePortalAuth } from '../authentication/PortalAuthContext';
-import { resolvePortalErrorKind } from './portalUtils';
+import { buildLinkedScopeKey, resolvePortalErrorKind } from './portalUtils';
 
 export function PortalNotificationsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
-  const { account } = usePortalAuth();
+  const { account, linkedCompanies } = usePortalAuth();
+  const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
   const isPrefsRoute = location.pathname.includes('/preferences');
 
@@ -43,7 +44,17 @@ export function PortalNotificationsPage() {
   const [prefOverrides, setPrefOverrides] = useState<Record<string, boolean>>({});
 
   const inboxQuery = useQuery({
-    queryKey: ['portal', 'notifications', 'inbox', account?.id, unreadOnly, channelFilter, page, size],
+    queryKey: [
+      'portal',
+      'notifications',
+      'inbox',
+      account?.id,
+      linkedScopeKey,
+      unreadOnly,
+      channelFilter,
+      page,
+      size,
+    ],
     queryFn: () =>
       portalService.listPortalNotifications({
         unreadOnly: unreadOnly || undefined,
@@ -55,13 +66,13 @@ export function PortalNotificationsPage() {
   });
 
   const detailQuery = useQuery({
-    queryKey: ['portal', 'notifications', 'detail', account?.id, selectedNotificationId],
+    queryKey: ['portal', 'notifications', 'detail', account?.id, linkedScopeKey, selectedNotificationId],
     queryFn: () => portalService.getPortalNotification(selectedNotificationId!),
     enabled: Boolean(account?.id) && Boolean(selectedNotificationId),
   });
 
   const prefsQuery = useQuery({
-    queryKey: ['portal', 'notifications', 'preferences', account?.id],
+    queryKey: ['portal', 'notifications', 'preferences', account?.id, linkedScopeKey],
     queryFn: () => portalService.getPortalNotificationPreferences(),
     enabled: Boolean(account?.id),
   });

@@ -325,6 +325,12 @@ export interface InspectReturnCommand {
     rejectedQuantity?: number;
     disposition: string;
     inspectionNotes?: string;
+    batchNumber?: string;
+    manufactureDate?: string;
+    expiryDate?: string;
+    restockedSerialNumbers?: string[];
+    damagedSerialNumbers?: string[];
+    quarantinedSerialNumbers?: string[];
   }>;
 }
 
