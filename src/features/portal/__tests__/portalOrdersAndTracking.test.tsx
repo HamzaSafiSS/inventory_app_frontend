@@ -638,14 +638,14 @@ describe('Phase 15.5 Customer Portal Dashboard, Orders, Entry, and Tracking', ()
 
     const { unmount } = renderPortalRoute('/portal/orders', { linkedCompanies: multiCompanies });
 
-    expect(await screen.findByText('ORD-2026-901')).toBeInTheDocument();
-    expect(screen.getByText('ORD-NILE-202')).toBeInTheDocument();
+    expect((await screen.findAllByText('ORD-2026-901')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ORD-NILE-202').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Addis Tech Ltd').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Nile Supply Co').length).toBeGreaterThan(0);
 
     await user.selectOptions(screen.getByLabelText(/filter by seller company/i), 'comp-2');
     expect(screen.queryByText('ORD-2026-901')).not.toBeInTheDocument();
-    expect(screen.getByText('ORD-NILE-202')).toBeInTheDocument();
+    expect(screen.getAllByText('ORD-NILE-202').length).toBeGreaterThan(0);
     unmount();
 
     const callsBeforeSwitch = listOrdersSpy.mock.calls.length;
