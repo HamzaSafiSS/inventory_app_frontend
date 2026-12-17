@@ -21,34 +21,7 @@ import { AppLayout } from '../layouts/AppLayout';
 import { PlatformLayout } from '../layouts/PlatformLayout';
 import { PortalLayout } from '../layouts/PortalLayout';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { ProductsPage } from '../features/products/ProductsPage';
-import { ProductDetailPage } from '../features/products/ProductDetailPage';
-import { SuppliersPage } from '../features/suppliers/SuppliersPage';
-import { InventoryBalancesPage } from '../features/inventory/InventoryBalancesPage';
-import { InventoryAdjustmentsPage } from '../features/inventory/InventoryAdjustmentsPage';
-import { StockTransfersPage } from '../features/inventory/StockTransfersPage';
-import { CostingPage } from '../features/inventory/CostingPage';
-import { PurchaseOrdersPage } from '../features/procurement/PurchaseOrdersPage';
-import { GoodsReceiptsPage } from '../features/procurement/GoodsReceiptsPage';
-import { CustomersPage } from '../features/customers/CustomersPage';
-import { SalesOrdersPage } from '../features/orders/SalesOrdersPage';
-import { CreateSalesOrderPage } from '../features/orders/CreateSalesOrderPage';
-import { SalesOrderDetailPage } from '../features/orders/SalesOrderDetailPage';
-import { PaymentsPage } from '../features/payments/PaymentsPage';
-import { FulfillmentsPage } from '../features/fulfillment/FulfillmentsPage';
-import { DeliveriesPage } from '../features/delivery/DeliveriesPage';
-import { ReturnsPage } from '../features/returns/ReturnsPage';
-import { NotificationsPage } from '../features/notifications/NotificationsPage';
-import { AdminMonitoringPage } from '../features/notifications/AdminMonitoringPage';
-import {
-  PortalCreateOrderPage,
-  PortalDashboardPage,
-  PortalNotificationsPage,
-  PortalOrderDetailPage,
-  PortalOrdersPage,
-  PortalOrderTrackingPage,
-  PortalProfilePage,
-} from '../features/portal';
+import { PortalDashboardPage } from '../features/portal/PortalDashboardPage';
 import {
   ModuleRoutePlaceholderPage,
   NotFoundPage,
@@ -61,6 +34,34 @@ import {
   RequirePlatformAuth,
   RequirePortalAuth,
 } from './guards';
+import {
+  AdminMonitoringPage,
+  CostingPage,
+  CreateSalesOrderPage,
+  CustomersPage,
+  DeliveriesPage,
+  FulfillmentsPage,
+  GoodsReceiptsPage,
+  InventoryAdjustmentsPage,
+  InventoryBalancesPage,
+  NotificationsPage,
+  PaymentsPage,
+  PortalCreateOrderPage,
+  PortalNotificationsPage,
+  PortalOrderDetailPage,
+  PortalOrderTrackingPage,
+  PortalOrdersPage,
+  PortalProfilePage,
+  ProductDetailPage,
+  ProductsPage,
+  PurchaseOrdersPage,
+  ReturnsPage,
+  RouteSuspense,
+  SalesOrderDetailPage,
+  SalesOrdersPage,
+  StockTransfersPage,
+  SuppliersPage,
+} from './lazyPages';
 
 export const appRoutes = [
   // Internal & Platform Auth Routes
@@ -100,7 +101,9 @@ export const appRoutes = [
         path: 'products',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PRODUCT_VIEW]}>
-            <ProductsPage />
+            <RouteSuspense>
+              <ProductsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -108,7 +111,9 @@ export const appRoutes = [
         path: 'products/:productId',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PRODUCT_VIEW]}>
-            <ProductDetailPage />
+            <RouteSuspense>
+              <ProductDetailPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -116,7 +121,9 @@ export const appRoutes = [
         path: 'inventory/balances',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.INVENTORY_VIEW]}>
-            <InventoryBalancesPage />
+            <RouteSuspense>
+              <InventoryBalancesPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -124,7 +131,9 @@ export const appRoutes = [
         path: 'inventory/adjustments',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.INVENTORY_ADJUST, PERMISSIONS.INVENTORY_COUNT]}>
-            <InventoryAdjustmentsPage />
+            <RouteSuspense>
+              <InventoryAdjustmentsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -139,7 +148,9 @@ export const appRoutes = [
               PERMISSIONS.STOCK_TRANSFER_RECEIVE,
             ]}
           >
-            <StockTransfersPage />
+            <RouteSuspense>
+              <StockTransfersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -147,7 +158,9 @@ export const appRoutes = [
         path: 'costing',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.INVENTORY_COST_VIEW]}>
-            <CostingPage />
+            <RouteSuspense>
+              <CostingPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -155,7 +168,9 @@ export const appRoutes = [
         path: 'procurement/orders',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PURCHASE_ORDER_VIEW]}>
-            <PurchaseOrdersPage />
+            <RouteSuspense>
+              <PurchaseOrdersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -163,7 +178,9 @@ export const appRoutes = [
         path: 'procurement/orders/:poId',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PURCHASE_ORDER_VIEW]}>
-            <PurchaseOrdersPage />
+            <RouteSuspense>
+              <PurchaseOrdersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -171,7 +188,9 @@ export const appRoutes = [
         path: 'procurement/orders/:poId/receive',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.GOODS_RECEIPT_CREATE, PERMISSIONS.PURCHASE_ORDER_VIEW]}>
-            <GoodsReceiptsPage />
+            <RouteSuspense>
+              <GoodsReceiptsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -179,7 +198,9 @@ export const appRoutes = [
         path: 'procurement/receipts',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.GOODS_RECEIPT_CREATE, PERMISSIONS.PURCHASE_ORDER_VIEW]}>
-            <GoodsReceiptsPage />
+            <RouteSuspense>
+              <GoodsReceiptsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -187,7 +208,9 @@ export const appRoutes = [
         path: 'suppliers',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.SUPPLIER_VIEW]}>
-            <SuppliersPage />
+            <RouteSuspense>
+              <SuppliersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -195,7 +218,9 @@ export const appRoutes = [
         path: 'orders',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.ORDER_VIEW]}>
-            <SalesOrdersPage />
+            <RouteSuspense>
+              <SalesOrdersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -203,7 +228,9 @@ export const appRoutes = [
         path: 'orders/new',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.ORDER_CREATE]}>
-            <CreateSalesOrderPage />
+            <RouteSuspense>
+              <CreateSalesOrderPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -211,7 +238,9 @@ export const appRoutes = [
         path: 'orders/:orderId',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.ORDER_VIEW]}>
-            <SalesOrderDetailPage />
+            <RouteSuspense>
+              <SalesOrderDetailPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -219,7 +248,9 @@ export const appRoutes = [
         path: 'customers',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.CUSTOMER_VIEW]}>
-            <CustomersPage />
+            <RouteSuspense>
+              <CustomersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -227,7 +258,9 @@ export const appRoutes = [
         path: 'payments',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.PAYMENT_VIEW]}>
-            <PaymentsPage />
+            <RouteSuspense>
+              <PaymentsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -235,7 +268,9 @@ export const appRoutes = [
         path: 'returns',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.REFUND_VIEW]}>
-            <ReturnsPage />
+            <RouteSuspense>
+              <ReturnsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -243,7 +278,9 @@ export const appRoutes = [
         path: 'returns/:returnId',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.REFUND_VIEW]}>
-            <ReturnsPage />
+            <RouteSuspense>
+              <ReturnsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -251,7 +288,9 @@ export const appRoutes = [
         path: 'refunds',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.REFUND_VIEW]}>
-            <ReturnsPage />
+            <RouteSuspense>
+              <ReturnsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -259,7 +298,9 @@ export const appRoutes = [
         path: 'fulfillments',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.FULFILLMENT_MANAGE, PERMISSIONS.ORDER_VIEW]}>
-            <FulfillmentsPage />
+            <RouteSuspense>
+              <FulfillmentsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -267,7 +308,9 @@ export const appRoutes = [
         path: 'fulfillments/:fulfillmentId',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.FULFILLMENT_MANAGE, PERMISSIONS.ORDER_VIEW]}>
-            <FulfillmentsPage />
+            <RouteSuspense>
+              <FulfillmentsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -281,7 +324,9 @@ export const appRoutes = [
               PERMISSIONS.DELIVERY_ASSIGNED_UPDATE,
             ]}
           >
-            <DeliveriesPage />
+            <RouteSuspense>
+              <DeliveriesPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -295,7 +340,9 @@ export const appRoutes = [
               PERMISSIONS.DELIVERY_ASSIGNED_UPDATE,
             ]}
           >
-            <DeliveriesPage />
+            <RouteSuspense>
+              <DeliveriesPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -303,7 +350,9 @@ export const appRoutes = [
         path: 'notifications',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.NOTIFICATION_VIEW]}>
-            <NotificationsPage />
+            <RouteSuspense>
+              <NotificationsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -311,7 +360,9 @@ export const appRoutes = [
         path: 'notifications/preferences',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.NOTIFICATION_VIEW]}>
-            <NotificationsPage />
+            <RouteSuspense>
+              <NotificationsPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -370,7 +421,9 @@ export const appRoutes = [
         path: 'admin/monitoring',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.BACKGROUND_JOB_VIEW, PERMISSIONS.NOTIFICATION_MANAGE]}>
-            <AdminMonitoringPage />
+            <RouteSuspense>
+              <AdminMonitoringPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },
@@ -471,13 +524,62 @@ export const appRoutes = [
     ),
     children: [
       { index: true, element: <PortalDashboardPage /> },
-      { path: 'orders', element: <PortalOrdersPage /> },
-      { path: 'orders/new', element: <PortalCreateOrderPage /> },
-      { path: 'orders/:orderId', element: <PortalOrderDetailPage /> },
-      { path: 'orders/:orderId/tracking', element: <PortalOrderTrackingPage /> },
-      { path: 'profile', element: <PortalProfilePage /> },
-      { path: 'notifications', element: <PortalNotificationsPage /> },
-      { path: 'notifications/preferences', element: <PortalNotificationsPage /> },
+      {
+        path: 'orders',
+        element: (
+          <RouteSuspense>
+            <PortalOrdersPage />
+          </RouteSuspense>
+        ),
+      },
+      {
+        path: 'orders/new',
+        element: (
+          <RouteSuspense>
+            <PortalCreateOrderPage />
+          </RouteSuspense>
+        ),
+      },
+      {
+        path: 'orders/:orderId',
+        element: (
+          <RouteSuspense>
+            <PortalOrderDetailPage />
+          </RouteSuspense>
+        ),
+      },
+      {
+        path: 'orders/:orderId/tracking',
+        element: (
+          <RouteSuspense>
+            <PortalOrderTrackingPage />
+          </RouteSuspense>
+        ),
+      },
+      {
+        path: 'profile',
+        element: (
+          <RouteSuspense>
+            <PortalProfilePage />
+          </RouteSuspense>
+        ),
+      },
+      {
+        path: 'notifications',
+        element: (
+          <RouteSuspense>
+            <PortalNotificationsPage />
+          </RouteSuspense>
+        ),
+      },
+      {
+        path: 'notifications/preferences',
+        element: (
+          <RouteSuspense>
+            <PortalNotificationsPage />
+          </RouteSuspense>
+        ),
+      },
       { path: '*', element: <NotFoundPage returnTo="/portal" returnLabel="Return to Portal Home" /> },
     ],
   },

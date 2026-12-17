@@ -16,7 +16,7 @@ import {
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { Alert, InlineNotice, useToast } from '../../components/feedback';
-import { Card, ContentContainer, SplitLayout } from '../../components/layout';
+import { Card, SplitLayout } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog, Drawer, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -230,13 +230,18 @@ export function PurchaseOrdersPage() {
 
   const detail = detailQuery.data;
   const isCreator = Boolean(detail && user && detail.createdByUserId === user.id);
+  const activeWarehouseId =
+    warehouseId && warehouses.some((w) => w.id === warehouseId)
+      ? warehouseId
+      : (effectiveWarehouseId ?? warehouses[0]?.id ?? '');
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Procurement & Purchase Orders"
         subtitle="Manage supplier purchase orders, approval workflows, and purchase requests"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Purchase Orders' }]}
+        className="mb-0"
         actions={
           canCreatePo ? (
             <Button
@@ -351,11 +356,12 @@ export function PurchaseOrdersPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        isLoading={createPoMutation.isPending}
         title="Create Draft Purchase Order"
         size="lg"
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="outline" disabled={createPoMutation.isPending} onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="po-create-form" isLoading={createPoMutation.isPending}>
@@ -369,14 +375,14 @@ export function PurchaseOrdersPage() {
           className="flex flex-col gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!poNumber.trim() || !supplierId || !warehouseId || !lineVariantId) {
+            if (!poNumber.trim() || !supplierId || !activeWarehouseId || !lineVariantId) {
               setFormError('PO number, supplier, destination warehouse, and variant line are required.');
               return;
             }
             createPoMutation.mutate({
               poNumber: poNumber.trim(),
               supplierId,
-              warehouseId,
+              warehouseId: activeWarehouseId,
               expectedDeliveryDate: expectedDate || undefined,
               items: [
                 {
@@ -419,7 +425,7 @@ export function PurchaseOrdersPage() {
             </FormField>
             <FormField label="Destination Warehouse" required>
               <Select
-                value={warehouseId}
+                value={activeWarehouseId}
                 onChange={(e) => setWarehouseId(e.target.value)}
                 options={[
                   { value: '', label: 'Select warehouse...' },
@@ -622,6 +628,6 @@ export function PurchaseOrdersPage() {
           }
         }}
       />
-    </ContentContainer>
+    </div>
   );
 }

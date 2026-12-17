@@ -14,7 +14,7 @@ import {
 } from '../../components/data-display';
 import { ReturnStatusDisplay } from '../../components/domain/ReturnStatusDisplay';
 import { Alert, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -575,7 +575,7 @@ export function ReturnsPage() {
         <div className="flex flex-col">
           <Link
             to={`/returns/${row.id}`}
-            className="font-mono text-xs font-semibold text-brand-primary hover:underline"
+            className="font-mono text-xs font-semibold text-brand hover:underline"
           >
             {row.returnNumber}
           </Link>
@@ -615,7 +615,7 @@ export function ReturnsPage() {
       accessor: (row) => (
         <button
           type="button"
-          className="cursor-pointer border-0 bg-transparent p-0 font-mono text-xs font-semibold text-brand-primary hover:underline"
+          className="cursor-pointer border-0 bg-transparent p-0 font-mono text-xs font-semibold text-brand hover:underline"
           onClick={() => void handleOpenRefundDetail(row)}
         >
           {row.refundReference}
@@ -683,7 +683,7 @@ export function ReturnsPage() {
     const inspectionValidation = validateInspectionDrafts(detail, inspectDrafts, trackingByVariantId);
 
     return (
-      <ContentContainer variant="workspace">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title={req ? `Return ${req.returnNumber}` : 'Return Detail'}
           subtitle={
@@ -691,6 +691,12 @@ export function ReturnsPage() {
               ? `Internal Return · Order ${req.orderNumberSnapshot} · ${req.customerNameSnapshot}`
               : 'Loading internal return...'
           }
+          breadcrumbs={[
+            { label: 'Overview', to: '/' },
+            { label: 'Returns & Refunds', to: '/returns' },
+            { label: req?.returnNumber ?? 'Detail' },
+          ]}
+          className="mb-0"
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => navigate('/returns')}>
@@ -759,49 +765,115 @@ export function ReturnsPage() {
                 rejected={totalRejected}
               />
 
-              <Card>
+              <Card className="flex flex-col gap-3">
                 <h2 className="m-0 text-base font-semibold text-ink">Returned Lines</h2>
-                <div className="mt-3 overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-line-subtle text-xs text-ink-muted">
-                        <th className="py-2 pr-4">SKU / Product</th>
-                        <th className="py-2 pr-4">Requested</th>
-                        <th className="py-2 pr-4">Approved</th>
-                        <th className="py-2 pr-4">Received</th>
-                        <th className="py-2 pr-4">Restocked</th>
-                        <th className="py-2 pr-4">Damaged</th>
-                        <th className="py-2 pr-4">Quarantined</th>
-                        <th className="py-2">Rejected</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.items.map((item) => (
-                        <tr key={item.id} className="border-b border-line-subtle last:border-b-0">
-                          <td className="py-2 pr-4">
-                            <span className="font-mono text-xs font-semibold">{item.skuSnapshot}</span>
-                            <div className="text-xs text-ink-muted">
-                              {item.productNameSnapshot} · {item.variantNameSnapshot}
-                            </div>
-                          </td>
-                          <td className="py-2 pr-4 tabular-nums">{formatQuantity(item.requestedQuantity)}</td>
-                          <td className="py-2 pr-4 tabular-nums">{formatQuantity(item.approvedQuantity)}</td>
-                          <td className="py-2 pr-4 tabular-nums">{formatQuantity(item.receivedQuantity)}</td>
-                          <td className="py-2 pr-4 tabular-nums text-status-success-text">
+                <DataTable
+                  data={detail.items}
+                  getRowKey={(item) => item.id}
+                  density="compact"
+                  columns={[
+                    {
+                      id: 'sku',
+                      header: 'SKU / Product',
+                      accessor: (item) => (
+                        <div>
+                          <span className="font-mono text-xs font-semibold">{item.skuSnapshot}</span>
+                          <div className="text-xs text-ink-muted">
+                            {item.productNameSnapshot} · {item.variantNameSnapshot}
+                          </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      id: 'requested',
+                      header: 'Requested',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => formatQuantity(item.requestedQuantity),
+                    },
+                    {
+                      id: 'approved',
+                      header: 'Approved',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => formatQuantity(item.approvedQuantity),
+                    },
+                    {
+                      id: 'received',
+                      header: 'Received',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => formatQuantity(item.receivedQuantity),
+                    },
+                    {
+                      id: 'restocked',
+                      header: 'Restocked',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => (
+                        <span className="text-status-success-text">{formatQuantity(item.restockedQuantity)}</span>
+                      ),
+                    },
+                    {
+                      id: 'damaged',
+                      header: 'Damaged',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => (
+                        <span className="text-status-error-text">{formatQuantity(item.damagedQuantity)}</span>
+                      ),
+                    },
+                    {
+                      id: 'quarantined',
+                      header: 'Quarantined',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => (
+                        <span className="text-status-warning-text">{formatQuantity(item.quarantinedQuantity)}</span>
+                      ),
+                    },
+                    {
+                      id: 'rejected',
+                      header: 'Rejected',
+                      align: 'right',
+                      numeric: true,
+                      accessor: (item) => formatQuantity(item.rejectedQuantity),
+                    },
+                  ]}
+                  mobileCardMapper={(item) => ({
+                    key: item.id,
+                    title: item.skuSnapshot,
+                    subtitle: `${item.productNameSnapshot} · ${item.variantNameSnapshot}`,
+                    metrics: [
+                      { label: 'Requested', value: formatQuantity(item.requestedQuantity), numeric: true },
+                      { label: 'Approved', value: formatQuantity(item.approvedQuantity), numeric: true },
+                      { label: 'Received', value: formatQuantity(item.receivedQuantity), numeric: true },
+                      {
+                        label: 'Restocked',
+                        value: (
+                          <span className="text-status-success-text">
                             {formatQuantity(item.restockedQuantity)}
-                          </td>
-                          <td className="py-2 pr-4 tabular-nums text-status-error-text">
+                          </span>
+                        ),
+                        numeric: true,
+                      },
+                      {
+                        label: 'Damaged',
+                        value: (
+                          <span className="text-status-error-text">
                             {formatQuantity(item.damagedQuantity)}
-                          </td>
-                          <td className="py-2 pr-4 tabular-nums text-status-warning-text">
-                            {formatQuantity(item.quarantinedQuantity)}
-                          </td>
-                          <td className="py-2 tabular-nums">{formatQuantity(item.rejectedQuantity)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          </span>
+                        ),
+                        numeric: true,
+                      },
+                      {
+                        label: 'Quarantined / Rejected',
+                        value: `${formatQuantity(item.quarantinedQuantity)} / ${formatQuantity(item.rejectedQuantity)}`,
+                        numeric: true,
+                      },
+                    ],
+                  })}
+                />
               </Card>
             </div>
           )
@@ -838,12 +910,13 @@ export function ReturnsPage() {
         <Modal
           open={inspectOpen}
           onClose={() => setInspectOpen(false)}
+          isLoading={inspectMutation.isPending}
           title="Return Inspection & Disposition"
           description="Restocked + Damaged + Quarantined + Rejected must equal Received Quantity."
           size="lg"
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setInspectOpen(false)}>
+              <Button variant="outline" disabled={inspectMutation.isPending} onClick={() => setInspectOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -959,7 +1032,7 @@ export function ReturnsPage() {
                   </FormField>
 
                   {(showBatchFields || showSerialFields) && touchesInventory && (
-                    <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
+                    <div className="flex flex-col gap-3 border-t border-line-subtle pt-3">
                       {showBatchFields && (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                           {tracking?.batchTrackingEnabled && (
@@ -1065,11 +1138,12 @@ export function ReturnsPage() {
         <Modal
           open={refundCreateOpen}
           onClose={() => setRefundCreateOpen(false)}
+          isLoading={createRefundMutation.isPending}
           title="Create Refund Request"
           description="Refund totals are strictly capped by paid amounts on the Sales Order."
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setRefundCreateOpen(false)}>
+              <Button variant="outline" disabled={createRefundMutation.isPending} onClick={() => setRefundCreateOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -1121,15 +1195,17 @@ export function ReturnsPage() {
             </FormField>
           </div>
         </Modal>
-      </ContentContainer>
+      </div>
     );
   }
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Returns & Refunds"
         subtitle="Internal-only return authorizations, disposition inspections, and refund tracking."
+        breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Returns & Refunds' }]}
+        className="mb-0"
         actions={
           canCreateReturn ? (
             <Button leadingIcon={Plus} onClick={() => void openCreateReturnModal()}>
@@ -1312,11 +1388,12 @@ export function ReturnsPage() {
       <Modal
         open={createRetOpen}
         onClose={() => setCreateRetOpen(false)}
+        isLoading={createReturnMutation.isPending}
         title="Create Internal Return Request"
         size="lg"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setCreateRetOpen(false)}>
+            <Button variant="outline" disabled={createReturnMutation.isPending} onClick={() => setCreateRetOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -1449,6 +1526,6 @@ export function ReturnsPage() {
           </FormField>
         }
       />
-    </ContentContainer>
+    </div>
   );
 }

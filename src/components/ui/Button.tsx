@@ -44,7 +44,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ControlSize, string> = {
-  sm: 'h-[var(--control-height-sm)] px-3 text-[13px] rounded-sm',
+  sm: 'min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-sm)] px-3 text-[13px] rounded-sm',
   md: 'min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] px-4 text-sm rounded-md',
   lg: 'h-[var(--control-height-lg)] px-5 text-sm rounded-md',
 };

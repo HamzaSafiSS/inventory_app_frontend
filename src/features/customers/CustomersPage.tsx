@@ -12,7 +12,7 @@ import {
   type DataTableColumn,
 } from '../../components/data-display';
 import { Alert, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Drawer, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Checkbox';
@@ -162,11 +162,12 @@ export function CustomersPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Customers Directory"
         subtitle="Company-scoped customer records, saved delivery addresses, and contacts"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Customers' }]}
+        className="mb-0"
         actions={
           canManage ? (
             <Button leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
@@ -224,10 +225,11 @@ export function CustomersPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        isLoading={createMutation.isPending}
         title="Create Company Customer"
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="outline" disabled={createMutation.isPending} onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="customer-form" isLoading={createMutation.isPending}>
@@ -357,6 +359,6 @@ export function CustomersPage() {
           </div>
         )}
       </Drawer>
-    </ContentContainer>
+    </div>
   );
 }

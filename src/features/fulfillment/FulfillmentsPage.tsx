@@ -29,11 +29,11 @@ import {
   useToast,
   type WorkflowStep,
 } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
-import { FormField } from '../../components/ui/FormField';
+import { FormField, FormLabel } from '../../components/ui/FormField';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Select } from '../../components/ui/Select';
 import { Textarea } from '../../components/ui/Textarea';
@@ -360,7 +360,7 @@ export function FulfillmentsPage() {
         <div className="flex flex-col">
           <Link
             to={`/fulfillments/${row.id}`}
-            className="font-mono text-xs font-semibold text-brand-primary hover:underline"
+            className="font-mono text-xs font-semibold text-brand hover:underline"
           >
             {row.fulfillmentNumber}
           </Link>
@@ -403,14 +403,19 @@ export function FulfillmentsPage() {
 
   if (!hasWarehouseAccess) {
     return (
-      <ContentContainer variant="workspace">
-        <PageHeader title="Fulfillments" subtitle="Picking, packing, and warehouse dispatch." />
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title="Fulfillments"
+          subtitle="Picking, packing, and warehouse dispatch."
+          breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Fulfillments' }]}
+          className="mb-0"
+        />
         <Alert
           tone="warning"
           title="Warehouse scope required"
           description="You do not currently have assigned warehouse scope for fulfillment operations."
         />
-      </ContentContainer>
+      </div>
     );
   }
 
@@ -435,7 +440,7 @@ export function FulfillmentsPage() {
       cancelMutation.isPending;
 
     return (
-      <ContentContainer variant="workspace">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title={fulfillment ? `Fulfillment ${fulfillment.fulfillmentNumber}` : 'Fulfillment Detail'}
           subtitle={
@@ -443,6 +448,12 @@ export function FulfillmentsPage() {
               ? `Order ${fulfillment.orderNumber} · ${fulfillment.warehouseCode} (${fulfillment.warehouseName})`
               : 'Loading fulfillment execution...'
           }
+          breadcrumbs={[
+            { label: 'Overview', to: '/' },
+            { label: 'Fulfillments', to: '/fulfillments' },
+            { label: fulfillment?.fulfillmentNumber ?? 'Detail' },
+          ]}
+          className="mb-0"
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => navigate('/fulfillments')}>
@@ -573,7 +584,8 @@ export function FulfillmentsPage() {
                               </div>
 
                               <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-                                <FormField label="Picked Qty" htmlFor={`pick-qty-${item.id}`}>
+                                <div className="flex flex-col gap-1.5">
+                                  <FormLabel htmlFor={`pick-qty-${item.id}`}>Picked Qty</FormLabel>
                                   <div className="flex items-center gap-1.5">
                                     <Button
                                       type="button"
@@ -612,7 +624,7 @@ export function FulfillmentsPage() {
                                       <Icon icon={Plus} size="sm" />
                                     </Button>
                                   </div>
-                                </FormField>
+                                </div>
                                 <FormField label="Bin Location" htmlFor={`pick-bin-${item.id}`}>
                                   <TextInput
                                     id={`pick-bin-${item.id}`}
@@ -769,11 +781,12 @@ export function FulfillmentsPage() {
         <Modal
           open={packModalOpen}
           onClose={() => setPackModalOpen(false)}
+          isLoading={packMutation.isPending}
           title="Pack Fulfillment"
           description="Confirm packed quantities per picked line."
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setPackModalOpen(false)}>
+              <Button variant="outline" disabled={packMutation.isPending} onClick={() => setPackModalOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -921,12 +934,12 @@ export function FulfillmentsPage() {
           impactSummary="Cancels this pre-dispatch fulfillment task."
           confirmLabel="Cancel Fulfillment"
         />
-      </ContentContainer>
+      </div>
     );
   }
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Warehouse Fulfillment"
         subtitle={
@@ -934,6 +947,8 @@ export function FulfillmentsPage() {
             ? `Fulfillment queue for ${activeWarehouse.warehouseCode} — ${activeWarehouse.warehouseName}.`
             : 'Company-wide picking, packing, and dispatch queue.'
         }
+        breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Fulfillments' }]}
+        className="mb-0"
         actions={
           <Button variant="outline" onClick={() => void listQuery.refetch()}>
             Refresh Queue
@@ -1014,6 +1029,6 @@ export function FulfillmentsPage() {
           setPage(0);
         }}
       />
-    </ContentContainer>
+    </div>
   );
 }

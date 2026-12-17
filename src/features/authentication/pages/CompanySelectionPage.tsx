@@ -114,6 +114,7 @@ export function NoCompanyMembershipView() {
       <EmptyState
         icon={Building2}
         tone="warning"
+        headingAs="h1"
         title="No Active Company Membership"
         description={
           user

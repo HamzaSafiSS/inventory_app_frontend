@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 
 export interface PopoverProps {
@@ -7,6 +7,7 @@ export interface PopoverProps {
   align?: 'start' | 'end';
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  ariaLabel?: string;
   widthClassName?: string;
   className?: string;
 }
@@ -17,6 +18,7 @@ export function Popover({
   align = 'end',
   open: controlledOpen,
   onOpenChange,
+  ariaLabel = 'Popover panel',
   widthClassName = 'w-80 max-w-[calc(100vw-2rem)]',
   className,
 }: PopoverProps) {
@@ -27,10 +29,13 @@ export function Popover({
   const containerRef = useRef<HTMLDivElement>(null);
   const popoverId = useId();
 
-  const setOpen = (next: boolean) => {
-    if (!isControlled) setInternalOpen(next);
-    onOpenChange?.(next);
-  };
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) setInternalOpen(next);
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -41,7 +46,10 @@ export function Popover({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
+        const triggerEl = containerRef.current?.querySelector<HTMLElement>('[aria-controls]');
+        triggerEl?.focus({ preventScroll: true });
       }
     };
     document.addEventListener('mousedown', onPointerDown);
@@ -50,7 +58,7 @@ export function Popover({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  });
+  }, [isOpen, setOpen]);
 
   const triggerProps = isValidElement(trigger) ? trigger.props : {};
   const enhancedTrigger = cloneElement(trigger, {
@@ -71,6 +79,7 @@ export function Popover({
         <div
           id={popoverId}
           role="dialog"
+          aria-label={ariaLabel}
           className={cn(
             'absolute top-full z-[var(--z-dropdown)] mt-2 rounded-lg border border-line-subtle bg-surface p-3 shadow-md',
             align === 'end' ? 'right-0' : 'left-0',

@@ -128,6 +128,7 @@ export function PortalOrderDetailPage() {
     return (
       <ErrorState
         kind={kind}
+        headingAs="h1"
         title={
           kind === 'forbidden'
             ? 'Order Access Restricted'

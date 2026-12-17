@@ -9,6 +9,7 @@ export interface EmptyStateProps {
   description?: string;
   action?: ReactNode;
   tone?: 'neutral' | 'brand' | 'warning';
+  headingAs?: 'h1' | 'h3';
   className?: string;
 }
 
@@ -24,8 +25,10 @@ export function EmptyState({
   description,
   action,
   tone = 'neutral',
+  headingAs = 'h3',
   className,
 }: EmptyStateProps) {
+  const HeadingTag = headingAs;
   return (
     <div
       className={cn(
@@ -41,7 +44,7 @@ export function EmptyState({
       >
         <Icon icon={icon} size="xl" className="h-7 w-7" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-ink">{title}</h3>
+      <HeadingTag className="mt-4 text-base font-semibold text-ink">{title}</HeadingTag>
       {description && <p className="mt-1.5 max-w-md text-sm text-ink-secondary">{description}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>

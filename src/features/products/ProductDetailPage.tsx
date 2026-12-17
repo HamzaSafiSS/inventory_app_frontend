@@ -8,7 +8,7 @@ import { DataTable, InfoList, type DataTableColumn } from '../../components/data
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { Alert, ErrorState, Skeleton, useToast } from '../../components/feedback';
-import { Card, ContentContainer, SectionHeader } from '../../components/layout';
+import { Card, SectionHeader } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -135,29 +135,24 @@ export function ProductDetailPage() {
   });
 
   if (productQuery.isLoading) {
-    return (
-      <ContentContainer variant="workspace">
-        <Skeleton variant="card" rows={2} />
-      </ContentContainer>
-    );
+    return <Skeleton variant="card" rows={2} />;
   }
 
   if (productQuery.isError || !productQuery.data) {
     return (
-      <ContentContainer variant="workspace">
-        <ErrorState
-          kind="not-found"
-          title="Product not available"
-          description={
-            productQuery.error ? normalizeApiError(productQuery.error).message : 'Product not found.'
-          }
-          action={
-            <Button variant="outline" onClick={() => navigate('/products')}>
-              Back to Products
-            </Button>
-          }
-        />
-      </ContentContainer>
+      <ErrorState
+        kind="not-found"
+        headingAs="h1"
+        title="Product not available"
+        description={
+          productQuery.error ? normalizeApiError(productQuery.error).message : 'Product not found.'
+        }
+        action={
+          <Button variant="outline" onClick={() => navigate('/products')}>
+            Back to Products
+          </Button>
+        }
+      />
     );
   }
 
@@ -225,7 +220,7 @@ export function ProductDetailPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={product.productName}
         subtitle={product.description ?? 'Company-scoped parent product record'}
@@ -235,6 +230,7 @@ export function ProductDetailPage() {
           { label: product.productName },
         ]}
         badge={<StatusBadge label={statusMeta.label} tone={statusMeta.tone} />}
+        className="mb-0"
         actions={
           canCreate ? (
             <Button
@@ -378,10 +374,11 @@ export function ProductDetailPage() {
       <Modal
         open={addVariantOpen}
         onClose={() => setAddVariantOpen(false)}
+        isLoading={createVariantMutation.isPending}
         title="Add Stockable Variant"
         footer={
           <>
-            <Button variant="outline" onClick={() => setAddVariantOpen(false)}>
+            <Button variant="outline" disabled={createVariantMutation.isPending} onClick={() => setAddVariantOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -470,10 +467,11 @@ export function ProductDetailPage() {
       <Modal
         open={Boolean(trackingTarget)}
         onClose={() => setTrackingTarget(null)}
+        isLoading={updateTrackingMutation.isPending}
         title={`Tracking Config · ${trackingTarget?.sku ?? ''}`}
         footer={
           <>
-            <Button variant="outline" onClick={() => setTrackingTarget(null)}>
+            <Button variant="outline" disabled={updateTrackingMutation.isPending} onClick={() => setTrackingTarget(null)}>
               Cancel
             </Button>
             <Button
@@ -518,6 +516,6 @@ export function ProductDetailPage() {
           />
         </div>
       </Modal>
-    </ContentContainer>
+    </div>
   );
 }

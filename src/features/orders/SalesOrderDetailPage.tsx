@@ -8,7 +8,7 @@ import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { OrderStatusSummary } from '../../components/domain/OrderStatusSummary';
 import { Alert, ErrorState, Skeleton, useToast } from '../../components/feedback';
-import { Card, ContentContainer, SplitLayout } from '../../components/layout';
+import { Card, SplitLayout } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -87,27 +87,22 @@ export function SalesOrderDetailPage() {
   });
 
   if (orderQuery.isLoading) {
-    return (
-      <ContentContainer variant="workspace">
-        <Skeleton variant="card" rows={2} />
-      </ContentContainer>
-    );
+    return <Skeleton variant="card" rows={2} />;
   }
 
   if (orderQuery.isError || !orderQuery.data) {
     return (
-      <ContentContainer variant="workspace">
-        <ErrorState
-          kind="not-found"
-          title="Order not found"
-          description={orderQuery.error ? normalizeApiError(orderQuery.error).message : 'Unavailable.'}
-          action={
-            <Button variant="outline" onClick={() => navigate('/orders')}>
-              Back to Sales Orders
-            </Button>
-          }
-        />
-      </ContentContainer>
+      <ErrorState
+        kind="not-found"
+        headingAs="h1"
+        title="Order not found"
+        description={orderQuery.error ? normalizeApiError(orderQuery.error).message : 'Unavailable.'}
+        action={
+          <Button variant="outline" onClick={() => navigate('/orders')}>
+            Back to Sales Orders
+          </Button>
+        }
+      />
     );
   }
 
@@ -155,7 +150,7 @@ export function SalesOrderDetailPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={`Order ${order.orderNumber}`}
         subtitle={`Customer: ${order.customerNameSnapshot} · Channel: ${order.orderSource}`}
@@ -164,6 +159,7 @@ export function SalesOrderDetailPage() {
           { label: 'Sales Orders', to: '/orders' },
           { label: order.orderNumber },
         ]}
+        className="mb-0"
         actions={
           <div className="flex flex-wrap gap-2">
             {order.status === 'DRAFT' && canCreateOrder && (
@@ -322,6 +318,6 @@ export function SalesOrderDetailPage() {
           await actionMutation.mutateAsync({ action: 'cancel', reason: reason ?? 'Cancelled' });
         }}
       />
-    </ContentContainer>
+    </div>
   );
 }

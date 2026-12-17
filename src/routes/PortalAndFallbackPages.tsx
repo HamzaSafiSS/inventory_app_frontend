@@ -8,7 +8,7 @@ export function CustomerPortalFoundationPage() {
     <div>
       <PageHeader
         title="Customer Portal"
-        subtitle="Isolated customer portal route group and authentication foundation. Order and tracking workflows follow in later phases."
+        subtitle="Isolated customer portal route group and authentication workspace."
         badge={<StatusBadge label="Portal Shell" tone="info" />}
       />
       <Card>
@@ -25,7 +25,7 @@ export function PlatformFoundationPage() {
     <div>
       <PageHeader
         title="Platform Administration"
-        subtitle="Isolated platform administration layout foundation under /platform/*. Platform operations follow in later phases."
+        subtitle="Isolated platform administration workspace under /platform/*."
         badge={<StatusBadge label="Platform Mode" tone="neutral" />}
       />
       <Card>
@@ -52,14 +52,14 @@ export function ModuleRoutePlaceholderPage({
         title={title}
         subtitle={
           description ??
-          'Permission-protected workspace route shell. Operational screens are scheduled in Phases 15.4–15.8.'
+          'Permission-protected workspace route shell reserved for future administration capabilities.'
         }
         badge={<StatusBadge label="Authorized Route Shell" tone="success" />}
       />
       <Card>
         <p className="text-sm text-ink-secondary">
           Access verified for this workspace route
-          {requiredPermission ? ` (${requiredPermission})` : ''}. Full module workflows follow in subsequent phases.
+          {requiredPermission ? ` (${requiredPermission})` : ''}. Full module workflows are scheduled for a subsequent release.
         </p>
       </Card>
     </div>
@@ -81,7 +81,7 @@ export function NotFoundPage({
       </p>
       <Link
         to={returnTo}
-        className="mt-4 inline-flex min-h-[var(--control-height-md)] items-center justify-center rounded-md bg-brand-secondary px-4 py-2 text-sm font-medium text-ink-inverse hover:bg-brand-secondary-hover"
+        className="mt-4 inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md bg-brand-secondary px-4 py-2 text-sm font-medium text-ink-inverse hover:bg-brand-secondary-hover"
       >
         {returnLabel}
       </Link>

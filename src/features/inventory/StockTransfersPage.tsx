@@ -6,7 +6,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, Pagination, type DataTableColumn } from '../../components/data-display';
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { Alert, InlineNotice, useToast, WorkflowStepper } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { ConfirmationDialog, Drawer, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
 import { Combobox } from '../../components/ui/Combobox';
@@ -193,8 +193,15 @@ export function StockTransfersPage() {
     },
   ];
 
+  const activeSourceWarehouseId =
+    sourceWarehouseId && visibleWarehouses.some((w) => w.id === sourceWarehouseId)
+      ? sourceWarehouseId
+      : (effectiveWarehouseId ?? visibleWarehouses[0]?.id ?? '');
+  const activeDestWarehouseId =
+    destWarehouseId && warehouses.some((w) => w.id === destWarehouseId) ? destWarehouseId : '';
+
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Stock Transfers"
         subtitle="Inter-warehouse transfers preserving original FIFO cost-layer lineage and batch/serial tracking"
@@ -203,6 +210,7 @@ export function StockTransfersPage() {
           { label: 'Stock Balances', to: '/inventory/balances' },
           { label: 'Stock Transfers' },
         ]}
+        className="mb-0"
         actions={
           canCreate ? (
             <Button
@@ -254,10 +262,11 @@ export function StockTransfersPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        isLoading={createMutation.isPending}
         title="Create Stock Transfer"
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="outline" disabled={createMutation.isPending} onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="transfer-form" isLoading={createMutation.isPending}>
@@ -271,18 +280,18 @@ export function StockTransfersPage() {
           className="flex flex-col gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!transferNumber.trim() || !sourceWarehouseId || !destWarehouseId || !variantId) {
+            if (!transferNumber.trim() || !activeSourceWarehouseId || !activeDestWarehouseId || !variantId) {
               setFormError('All transfer fields are required.');
               return;
             }
-            if (sourceWarehouseId === destWarehouseId) {
+            if (activeSourceWarehouseId === activeDestWarehouseId) {
               setFormError('Source warehouse and destination warehouse must be different.');
               return;
             }
             createMutation.mutate({
               transferNumber: transferNumber.trim(),
-              sourceWarehouseId,
-              destinationWarehouseId: destWarehouseId,
+              sourceWarehouseId: activeSourceWarehouseId,
+              destinationWarehouseId: activeDestWarehouseId,
               items: [{ productVariantId: variantId, quantity: Number(qty) || 1 }],
             });
           }}
@@ -299,7 +308,7 @@ export function StockTransfersPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField label="Source Warehouse" required>
               <Select
-                value={sourceWarehouseId}
+                value={activeSourceWarehouseId}
                 onChange={(e) => setSourceWarehouseId(e.target.value)}
                 options={[
                   { value: '', label: 'Select source...' },
@@ -309,7 +318,7 @@ export function StockTransfersPage() {
             </FormField>
             <FormField label="Destination Warehouse" required>
               <Select
-                value={destWarehouseId}
+                value={activeDestWarehouseId}
                 onChange={(e) => setDestWarehouseId(e.target.value)}
                 options={[
                   { value: '', label: 'Select destination...' },
@@ -403,6 +412,6 @@ export function StockTransfersPage() {
           }
         }}
       />
-    </ContentContainer>
+    </div>
   );
 }

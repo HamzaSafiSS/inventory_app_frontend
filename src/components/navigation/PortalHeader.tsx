@@ -46,11 +46,13 @@ export function PortalHeader({
           />
           <Link to="/portal" className="flex items-center gap-2.5 font-semibold text-ink min-w-0">
             {brandEmblem}
-            <span className="truncate text-base tracking-tight">{brandName}</span>
+            <span className="truncate text-base tracking-tight md:max-w-[190px] lg:max-w-none">
+              {brandName}
+            </span>
           </Link>
         </div>
 
-        <nav aria-label="Customer portal navigation" className="hidden md:flex h-full items-center gap-6">
+        <nav aria-label="Customer portal navigation" className="hidden md:flex h-full items-center gap-4 lg:gap-6">
           {navItems.map((item) => {
             const matchesPath = item.end
               ? pathname === item.to
@@ -81,7 +83,7 @@ export function PortalHeader({
               <Link
                 to="/portal/notifications"
                 aria-label="Portal notifications"
-                className="inline-flex h-[var(--control-height-md)] w-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink"
+                className="inline-flex h-[var(--touch-target-min)] w-[var(--touch-target-min)] md:h-[var(--control-height-md)] md:w-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink"
               >
                 <Bell className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>

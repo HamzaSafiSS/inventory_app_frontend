@@ -21,7 +21,7 @@ import {
   type DataTableColumn,
 } from '../../components/data-display';
 import { Alert, EmptyState, Skeleton } from '../../components/feedback';
-import { Card, ContentContainer, SectionHeader, SplitLayout } from '../../components/layout';
+import { Card, SectionHeader, SplitLayout } from '../../components/layout';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { Button } from '../../components/ui/Button';
@@ -220,7 +220,7 @@ export function DashboardPage() {
           : null;
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Operational Dashboard"
         subtitle={
@@ -233,6 +233,7 @@ export function DashboardPage() {
             <StatusBadge label={activeCompany.roles[0]} tone="info" />
           ) : undefined
         }
+        className="mb-0"
         actions={
           primaryCta ? (
             <Button leadingIcon={primaryCta.icon} onClick={() => navigate(primaryCta.to)}>
@@ -574,7 +575,7 @@ export function DashboardPage() {
           </div>
         }
       />
-    </ContentContainer>
+    </div>
   );
 }
 

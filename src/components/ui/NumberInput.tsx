@@ -62,7 +62,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
       className={cn(
         'w-full rounded-sm border border-line-control bg-surface px-3 text-right text-sm text-ink tabular-nums transition-colors duration-150',
         'min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)]',
-        'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+        'focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         variant === 'stepper' && 'text-center rounded-none border-x-0',
         isInvalid && 'border-status-error-solid bg-status-error-bg/40',
         readOnly && !disabled && 'bg-subtle text-ink-secondary',

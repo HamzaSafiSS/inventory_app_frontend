@@ -251,5 +251,43 @@ describe('Category F overlays & Solution 3 accessibility contract', () => {
     await user.keyboard('{ArrowUp}{Enter}');
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
+
+  it('gives Popover an accessible label, closes on Escape, and restores trigger focus', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Popover
+        ariaLabel="Quick warehouse details"
+        trigger={<Button variant="outline">Details</Button>}
+      >
+        <span>Active branch details</span>
+      </Popover>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Details' });
+    await user.click(trigger);
+
+    const dialog = screen.getByRole('dialog', { name: 'Quick warehouse details' });
+    expect(dialog).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Quick warehouse details' })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('locks Modal Escape dismissal while isLoading is true', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(
+      <Modal open onClose={onClose} isLoading title="Saving Transfer">
+        <p>Submitting stock transfer…</p>
+      </Modal>
+    );
+
+    await user.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /close modal/i })).toBeDisabled();
+  });
 });
 

@@ -230,5 +230,31 @@ describe('Category A & B UI primitives', () => {
 
     expect(screen.getByText(/4 \/ 100/)).toBeInTheDocument();
   });
+
+  it('does not forward isInvalid prop to native DOM wrappers inside FormField', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { container } = render(
+      <FormField label="Picked Qty" htmlFor="picked-qty-group" error="Picked quantity is invalid">
+        <div id="picked-qty-group" data-testid="stepper-wrapper">
+          <Button type="button" size="sm">
+            +1
+          </Button>
+        </div>
+      </FormField>
+    );
+
+    const wrapper = screen.getByTestId('stepper-wrapper');
+    expect(wrapper).not.toHaveAttribute('isinvalid');
+    expect(container.querySelector('[isinvalid]')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Picked quantity is invalid');
+    expect(errorSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining('isInvalid'),
+      expect.anything(),
+      expect.anything()
+    );
+
+    errorSpy.mockRestore();
+  });
 });
 

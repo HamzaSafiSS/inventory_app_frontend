@@ -64,6 +64,7 @@ export function PortalProfilePage() {
     return (
       <ErrorState
         kind={resolvePortalErrorKind(profileQuery.error)}
+        headingAs="h1"
         title="Could not load customer profile"
         description={normalized.message}
         correlationId={normalized.correlationId}

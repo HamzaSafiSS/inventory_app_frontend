@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Pagination } from '../../components/data-display';
 import { Alert, EmptyState, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -27,9 +27,7 @@ export function NotificationsPage() {
   const { companyId: activeCompanyId, hasPermission } = useActiveScope();
 
   const canView = hasPermission(PERMISSIONS.NOTIFICATION_VIEW);
-  const isPrefsRoute = location.pathname.includes('/preferences');
-
-  const [tab, setTab] = useState(isPrefsRoute ? 'preferences' : 'inbox');
+  const tab = location.pathname.includes('/preferences') ? 'preferences' : 'inbox';
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
@@ -99,10 +97,12 @@ export function NotificationsPage() {
   const preferences = prefsQuery.data?.preferences ?? [];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Notifications & Preferences"
         subtitle="Employee inbox and per-channel notification controls."
+        breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Notifications' }]}
+        className="mb-0"
         actions={
           <div className="flex flex-wrap gap-2">
             {tab === 'inbox' && (
@@ -120,7 +120,6 @@ export function NotificationsPage() {
               leadingIcon={SlidersHorizontal}
               onClick={() => {
                 const next = tab === 'inbox' ? 'preferences' : 'inbox';
-                setTab(next);
                 navigate(next === 'preferences' ? '/notifications/preferences' : '/notifications');
               }}
             >
@@ -132,7 +131,9 @@ export function NotificationsPage() {
 
       <Tabs
         activeId={tab}
-        onChange={setTab}
+        onChange={(nextTab) =>
+          navigate(nextTab === 'preferences' ? '/notifications/preferences' : '/notifications')
+        }
         items={[
           {
             id: 'inbox',
@@ -287,6 +288,6 @@ export function NotificationsPage() {
           },
         ]}
       />
-    </ContentContainer>
+    </div>
   );
 }

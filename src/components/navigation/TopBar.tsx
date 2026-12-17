@@ -47,14 +47,15 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">
-        <div className="hidden md:block w-56 lg:w-64">
+        <div className="hidden md:block w-52 lg:w-64">
           {searchSlot ?? (
             <SearchInput
               variant="pill"
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               readOnly
-              title="Search functionality connects in a later phase"
+              title="Global workspace search is not enabled in v1"
+              className="cursor-default bg-subtle/60"
             />
           )}
         </div>
@@ -65,7 +66,7 @@ export function TopBar({
               icon={Bell}
               variant="outline"
               aria-label="Notifications"
-              tooltip="Notifications (placeholder)"
+              tooltip="Notifications"
             />
             {unreadNotificationsCount > 0 && (
               <span

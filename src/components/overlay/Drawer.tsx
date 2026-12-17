@@ -83,7 +83,7 @@ export function Drawer({
         onClick={() => {
           if (closeOnBackdrop && !isLoading) handleClose();
         }}
-        className="fixed inset-0 bg-[#0f172a]/45"
+        className="fixed inset-0 bg-surface-dark/45"
       />
       <div
         ref={drawerRef}

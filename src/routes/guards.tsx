@@ -65,6 +65,7 @@ export function RequireEmployeeAuth({
     return (
       <ErrorState
         kind="forbidden"
+        headingAs="h1"
         title="Workspace Access Restricted"
         description="Customer portal identities cannot access internal company operations."
       />
@@ -84,12 +85,13 @@ export function RequireEmployeeAuth({
       return (
         <ErrorState
           kind="forbidden"
+          headingAs="h1"
           title="Access Restricted"
           description="Your active company membership does not hold permission to access this module."
           action={
             <Link
               to="/"
-              className="inline-flex h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               Return to Overview
             </Link>
@@ -135,12 +137,13 @@ export function RequirePlatformAuth({
       <div className="mx-auto max-w-[680px] py-12 px-4">
         <ErrorState
           kind="forbidden"
+          headingAs="h1"
           title="Platform Administration Restricted"
           description="Only authorized Super Administrators may access platform administration routes."
           action={
             <Link
               to="/"
-              className="inline-flex h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               Return to Workspace
             </Link>
@@ -155,6 +158,7 @@ export function RequirePlatformAuth({
       <div className="mx-auto max-w-[680px] py-12 px-4">
         <ErrorState
           kind="forbidden"
+          headingAs="h1"
           title="Platform Permission Required"
           description="Your administrator identity does not hold any granted platform permissions."
         />
@@ -166,6 +170,7 @@ export function RequirePlatformAuth({
     return (
       <ErrorState
         kind="forbidden"
+        headingAs="h1"
         title="Platform Permission Required"
         description="Your platform role assignment does not grant access to this section."
       />
@@ -176,6 +181,7 @@ export function RequirePlatformAuth({
     return (
       <ErrorState
         kind="forbidden"
+        headingAs="h1"
         title="Platform Permission Required"
         description="Your platform role assignment does not grant access to this section."
       />

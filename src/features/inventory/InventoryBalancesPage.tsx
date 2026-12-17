@@ -17,7 +17,7 @@ import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { LocationBadge } from '../../components/domain/LocationBadge';
 import { StockQuantityIndicator } from '../../components/domain/StockQuantityIndicator';
 import { Alert, InlineNotice, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog, Drawer } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -71,7 +71,9 @@ export function InventoryBalancesPage() {
   const [selectedBalance, setSelectedBalance] = useState<InventoryBalanceView | null>(null);
   const [releaseTarget, setReleaseTarget] = useState<ReservationView | null>(null);
 
-  const activeWarehouseParam = warehouseFilter || effectiveWarehouseId || undefined;
+  const validWarehouseFilter =
+    warehouseFilter && warehouses.some((w) => w.id === warehouseFilter) ? warehouseFilter : '';
+  const activeWarehouseParam = validWarehouseFilter || effectiveWarehouseId || undefined;
   const warehouseNameMap = new Map(
     warehouses.map((w) => [w.id, `${w.warehouseName} (${w.warehouseCode})`])
   );
@@ -405,11 +407,12 @@ export function InventoryBalancesPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Stock Balances & Tracking"
         subtitle="Real-time warehouse stock pools, stockouts, movements, serial/batch tracking, and reservations"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Stock Balances' }]}
+        className="mb-0"
         actions={
           <div className="flex flex-wrap gap-2">
             {canAdjust && (
@@ -465,7 +468,7 @@ export function InventoryBalancesPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Select
                   aria-label="Filter by warehouse"
-                  value={warehouseFilter}
+                  value={validWarehouseFilter}
                   onChange={(e) => {
                     setWarehouseFilter(e.target.value);
                     setPage(0);
@@ -491,7 +494,7 @@ export function InventoryBalancesPage() {
 
           {stockoutOnly && (
             <InlineNotice tone="info" className="mb-4">
-              Showing stockout items (<code>availableQuantity &lt;= 0</code>) per Version 1.0 behavior. Configurable low-stock reorder thresholds remain deferred (`GAP-07`).
+              Showing stockout items (<code>availableQuantity &lt;= 0</code>) per Version 1.0 behavior. Configurable low-stock reorder thresholds remain deferred (GAP-07).
             </InlineNotice>
           )}
 
@@ -671,6 +674,6 @@ export function InventoryBalancesPage() {
           }
         }}
       />
-    </ContentContainer>
+    </div>
   );
 }

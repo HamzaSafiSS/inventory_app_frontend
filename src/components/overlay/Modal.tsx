@@ -88,7 +88,7 @@ export function Modal({
             attemptClose();
           }
         }}
-        className="fixed inset-0 bg-[#0f172a]/45 transition-opacity"
+        className="fixed inset-0 bg-surface-dark/45 transition-opacity"
       />
       <div
         ref={dialogRef}

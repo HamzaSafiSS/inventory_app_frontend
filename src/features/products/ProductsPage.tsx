@@ -14,7 +14,7 @@ import {
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { Alert, useToast } from '../../components/feedback';
-import { Card, ContentContainer, SplitLayout } from '../../components/layout';
+import { Card, SplitLayout } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -303,7 +303,7 @@ export function ProductsPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Products & Variants"
         subtitle="Manage conceptual parent products, stockable SKU variants, tracking rules, and catalog setup"
@@ -311,6 +311,7 @@ export function ProductsPage() {
           { label: 'Overview', to: '/' },
           { label: 'Products & Variants' },
         ]}
+        className="mb-0"
         actions={
           canCreate ? (
             <Button
@@ -627,11 +628,12 @@ export function ProductsPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        isLoading={createProductMutation.isPending}
         title="Create Product"
         description="Register a parent catalog product before adding SKU variants."
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="outline" disabled={createProductMutation.isPending} onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -711,6 +713,6 @@ export function ProductsPage() {
           }
         }}
       />
-    </ContentContainer>
+    </div>
   );
 }

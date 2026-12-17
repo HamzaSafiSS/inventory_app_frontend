@@ -27,12 +27,12 @@ export function IdentifierChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-xs border border-line-subtle bg-subtle px-2 py-0.5 font-mono text-xs font-medium text-ink',
+        'inline-flex max-w-full items-center gap-1.5 rounded-xs border border-line-subtle bg-subtle px-2 py-0.5 font-mono text-xs font-medium text-ink',
         className
       )}
     >
-      {label && <span className="font-sans text-[11px] text-ink-muted">{label}:</span>}
-      <span>{value}</span>
+      {label && <span className="shrink-0 font-sans text-[11px] text-ink-muted">{label}:</span>}
+      <span className="break-all">{value}</span>
       {copyable && (
         <button
           type="button"

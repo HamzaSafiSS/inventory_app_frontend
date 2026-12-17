@@ -29,7 +29,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
         className={cn(
           'w-full rounded-sm border border-line-control bg-surface pl-9 pr-3 text-sm text-ink transition-colors duration-150',
           'min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)]',
-          'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+          'focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           isInvalid && 'border-status-error-solid bg-status-error-bg/40',
           readOnly && !disabled && 'bg-subtle text-ink-secondary',
           disabled && 'cursor-not-allowed bg-state-disabled-bg text-state-disabled-text border-state-disabled-border',

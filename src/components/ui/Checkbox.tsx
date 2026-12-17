@@ -67,7 +67,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           aria-hidden="true"
           className={cn(
             'flex h-[18px] w-[18px] items-center justify-center rounded-xs border-[1.5px] border-line-control bg-surface transition-colors duration-150',
-            'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand',
+            'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand',
             'peer-checked:border-brand peer-checked:bg-brand peer-checked:text-ink-inverse',
             indeterminate && 'border-brand bg-brand text-ink-inverse',
             isInvalid && 'border-status-error-solid',

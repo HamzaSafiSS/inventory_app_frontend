@@ -83,7 +83,7 @@ export function Tabs({
               onClick={() => !item.disabled && onChange(item.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={cn(
-                'relative inline-flex shrink-0 items-center gap-2 border-b-2 py-2.5 text-sm transition-colors whitespace-nowrap',
+                'relative inline-flex min-h-[var(--touch-target-min)] md:min-h-0 shrink-0 items-center gap-2 border-b-2 py-2.5 text-sm transition-colors whitespace-nowrap',
                 isActive
                   ? 'border-brand font-semibold text-brand'
                   : 'border-transparent font-medium text-ink-secondary hover:text-ink',

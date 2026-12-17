@@ -51,16 +51,20 @@ export function NotificationBellMenu() {
         if (next) void notificationsQuery.refetch();
       }}
       align="end"
+      ariaLabel="Operational alerts"
       trigger={
         <Button
           variant="ghost"
           size="sm"
-          className="relative min-h-10 min-w-10"
+          className="relative min-h-11 min-w-11 md:min-h-10 md:min-w-10"
           aria-label={`Notifications (${unreadCount} unread)`}
         >
           <Icon icon={Bell} size="md" />
           {unreadCount > 0 && (
-            <span className="absolute right-1 top-1 rounded-full bg-brand-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink-inverse">
+            <span
+              aria-hidden="true"
+              className="absolute right-1 top-1 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ink-inverse tabular-nums"
+            >
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -103,7 +107,7 @@ export function NotificationBellMenu() {
         <div className="flex items-center justify-between border-t border-line-subtle pt-2 text-xs">
           <Link
             to="/notifications"
-            className="font-medium text-brand-primary hover:underline"
+            className="font-medium text-brand hover:underline"
             onClick={() => setOpen(false)}
           >
             Open Inbox

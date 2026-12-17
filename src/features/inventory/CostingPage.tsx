@@ -7,7 +7,6 @@ import { DataTable, FilterBar, Pagination, type DataTableColumn } from '../../co
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { Alert } from '../../components/feedback';
-import { ContentContainer } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { Select } from '../../components/ui/Select';
 import { useActiveScope } from '../../hooks/useActiveScope';
@@ -23,7 +22,9 @@ export function CostingPage() {
   const [warehouseFilter, setWarehouseFilter] = useState(effectiveWarehouseId ?? '');
   const [page, setPage] = useState(0);
 
-  const activeWh = warehouseFilter || effectiveWarehouseId || undefined;
+  const validWarehouseFilter =
+    warehouseFilter && warehouses.some((w) => w.id === warehouseFilter) ? warehouseFilter : '';
+  const activeWh = validWarehouseFilter || effectiveWarehouseId || undefined;
 
   const layersQuery = useQuery({
     queryKey: ['costing', 'layers', companyId, activeWh, page],
@@ -124,7 +125,7 @@ export function CostingPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="FIFO Inventory Costing"
         subtitle="Per-warehouse FIFO cost layers, origin transfer lineage, and append-only COGS transactions (INVENTORY_COST_VIEW)"
@@ -132,6 +133,7 @@ export function CostingPage() {
           { label: 'Overview', to: '/' },
           { label: 'FIFO Costing' },
         ]}
+        className="mb-0"
       />
 
       {isZeroScopeRestricted ? (
@@ -146,7 +148,7 @@ export function CostingPage() {
             filtersSlot={
               <Select
                 aria-label="Filter costing by warehouse"
-                value={warehouseFilter}
+                value={validWarehouseFilter}
                 onChange={(e) => {
                   setWarehouseFilter(e.target.value);
                   setPage(0);
@@ -221,7 +223,7 @@ export function CostingPage() {
           />
         </>
       )}
-    </ContentContainer>
+    </div>
   );
 }
 

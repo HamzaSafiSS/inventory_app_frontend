@@ -118,7 +118,9 @@ export function FormField({
         'aria-invalid': error ? true : childProps['aria-invalid'],
         'aria-required': required ? true : childProps['aria-required'],
         'aria-describedby': describedBy,
-        isInvalid: Boolean(error) || Boolean(childProps.isInvalid),
+        ...(typeof children.type !== 'string'
+          ? { isInvalid: Boolean(error) || Boolean(childProps.isInvalid) }
+          : {}),
       })
     : children;
 

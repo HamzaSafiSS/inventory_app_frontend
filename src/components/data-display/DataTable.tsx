@@ -47,21 +47,21 @@ export function OperationalCardList({ items, className }: OperationalCardListPro
           className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface p-4 shadow-xs"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-ink">{item.title}</div>
-              {item.subtitle && <div className="mt-0.5 text-xs text-ink-muted">{item.subtitle}</div>}
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-ink break-words">{item.title}</div>
+              {item.subtitle && <div className="mt-0.5 text-xs text-ink-muted break-words">{item.subtitle}</div>}
             </div>
-            {item.status}
+            {item.status && <div className="shrink-0">{item.status}</div>}
           </div>
 
           {item.metrics && item.metrics.length > 0 && (
             <dl className="grid grid-cols-2 gap-2 m-0">
               {item.metrics.map((metric, idx) => (
-                <div key={idx} className="rounded-sm bg-subtle px-2.5 py-2">
+                <div key={idx} className="min-w-0 rounded-sm bg-subtle px-2.5 py-2">
                   <dt className="text-[11px] font-medium text-ink-muted">{metric.label}</dt>
                   <dd
                     className={cn(
-                      'mt-0.5 text-xs font-semibold text-ink m-0',
+                      'mt-0.5 text-xs font-semibold text-ink m-0 break-words',
                       metric.numeric && 'tabular-nums'
                     )}
                   >

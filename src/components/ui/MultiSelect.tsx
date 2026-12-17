@@ -80,7 +80,7 @@ export function MultiSelect({
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={cn(
           'flex min-h-[var(--touch-target-min)] md:min-h-[var(--control-height-md)] w-full items-center justify-between gap-2 rounded-sm border border-line-control bg-surface px-3 py-1.5 text-left text-sm text-ink transition-colors duration-150',
-          'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+          'focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           isInvalid && 'border-status-error-solid bg-status-error-bg/40',
           disabled && 'cursor-not-allowed bg-state-disabled-bg text-state-disabled-text border-state-disabled-border'
         )}

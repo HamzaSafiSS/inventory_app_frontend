@@ -104,7 +104,7 @@ export function PlatformLayout({
         <TopBar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           mobileMenuLabel="Open platform navigation"
-          searchPlaceholder="Search platform (Phase 15.4+)"
+          searchPlaceholder="Search platform..."
           leftSlot={
             <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-dark px-3 py-1 text-xs font-semibold tracking-wide text-ink-inverse">
               <Icon icon={ShieldCheck} size="xs" />
@@ -121,7 +121,7 @@ export function PlatformLayout({
                   className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center gap-2 rounded-md border border-line-subtle bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
                   <Avatar name={user?.fullName ?? 'Super Admin'} size="sm" />
-                  <span className="hidden sm:inline">{user?.fullName ?? 'Super Admin'}</span>
+                  <span className="hidden lg:inline max-w-[140px] truncate">{user?.fullName ?? 'Super Admin'}</span>
                 </button>
               }
               items={profileMenuItems}

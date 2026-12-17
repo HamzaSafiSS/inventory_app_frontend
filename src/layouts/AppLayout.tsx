@@ -132,7 +132,7 @@ export function AppLayout({ navGroups, children }: AppLayoutProps) {
         <TopBar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           mobileMenuLabel="Open workspace navigation"
-          searchPlaceholder="Search workspace (Phase 15.4+)"
+          searchPlaceholder="Search workspace..."
           notificationSlot={<NotificationBellMenu />}
           leftSlot={
             <div className="flex items-center gap-2 min-w-0">
@@ -163,7 +163,7 @@ export function AppLayout({ navGroups, children }: AppLayoutProps) {
                   className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center gap-2 rounded-md border border-line-subtle bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
                   <Avatar name={user?.fullName ?? 'Workspace User'} size="sm" />
-                  <span className="hidden sm:inline">{user?.fullName ?? 'Workspace User'}</span>
+                  <span className="hidden lg:inline max-w-[140px] truncate">{user?.fullName ?? 'Workspace User'}</span>
                 </button>
               }
               items={profileMenuItems}

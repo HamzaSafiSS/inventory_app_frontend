@@ -48,6 +48,7 @@ export function PortalOrderTrackingPage() {
     return (
       <ErrorState
         kind={kind}
+        headingAs="h1"
         title={
           kind === 'forbidden'
             ? 'Tracking Access Restricted'

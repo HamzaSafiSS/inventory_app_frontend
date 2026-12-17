@@ -11,7 +11,7 @@ import {
 } from '../../components/data-display';
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { Alert, InlineNotice, ProgressBar, Skeleton, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
@@ -99,26 +99,20 @@ export function GoodsReceiptsPage() {
 
   if (poId) {
     if (targetPoQuery.isLoading) {
-      return (
-        <ContentContainer variant="workspace">
-          <Skeleton variant="card" rows={2} />
-        </ContentContainer>
-      );
+      return <Skeleton variant="card" rows={2} />;
     }
 
     if (targetPoQuery.isError || !targetPoQuery.data) {
       return (
-        <ContentContainer variant="workspace">
-          <Alert
-            tone="error"
-            title="Receivable order unavailable"
-            description={
-              targetPoQuery.error
-                ? normalizeApiError(targetPoQuery.error).message
-                : 'Purchase order not found or unauthorized.'
-            }
-          />
-        </ContentContainer>
+        <Alert
+          tone="error"
+          title="Receivable order unavailable"
+          description={
+            targetPoQuery.error
+              ? normalizeApiError(targetPoQuery.error).message
+              : 'Purchase order not found or unauthorized.'
+          }
+        />
       );
     }
 
@@ -177,7 +171,7 @@ export function GoodsReceiptsPage() {
     };
 
     return (
-      <ContentContainer variant="workspace">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title={`Receive Goods · ${order.poNumber}`}
           subtitle={`Supplier: ${order.supplierNameSnapshot} (Operational receiving view — commercial pricing omitted per GAP-11)`}
@@ -186,6 +180,7 @@ export function GoodsReceiptsPage() {
             { label: 'Goods Receipts', to: '/procurement/receipts' },
             { label: order.poNumber },
           ]}
+          className="mb-0"
           actions={
             canCreateReceipt ? (
               <Button
@@ -340,7 +335,7 @@ export function GoodsReceiptsPage() {
             );
           })}
         </form>
-      </ContentContainer>
+      </div>
     );
   }
 
@@ -403,11 +398,12 @@ export function GoodsReceiptsPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Goods Receiving & Inspection"
         subtitle="Inspect inbound shipments against approved purchase orders without exposing commercial unit costs to warehouse staff (GAP-11)"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Goods Receipts' }]}
+        className="mb-0"
       />
 
       {isZeroScopeRestricted ? (
@@ -469,6 +465,6 @@ export function GoodsReceiptsPage() {
           ]}
         />
       )}
-    </ContentContainer>
+    </div>
   );
 }

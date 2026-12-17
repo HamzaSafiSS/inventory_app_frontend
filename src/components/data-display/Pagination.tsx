@@ -56,7 +56,7 @@ export function Pagination({
               aria-label="Rows per page"
               value={size}
               onChange={(event) => onSizeChange(Number(event.target.value))}
-              className="h-8 rounded-sm border border-line-control bg-surface px-2 text-xs text-ink focus:border-brand focus:outline-none"
+              className="min-h-[var(--touch-target-min)] md:min-h-0 md:h-8 rounded-sm border border-line-control bg-surface px-2 text-xs text-ink focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>

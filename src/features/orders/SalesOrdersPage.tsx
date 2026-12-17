@@ -14,7 +14,6 @@ import {
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { Alert, useToast } from '../../components/feedback';
-import { ContentContainer } from '../../components/layout';
 import { Button } from '../../components/ui/Button';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Select } from '../../components/ui/Select';
@@ -120,11 +119,12 @@ export function SalesOrdersPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Sales Orders"
         subtitle="Manage multi-channel customer orders, full-quantity reservations, and pre-dispatch cancellations"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Sales Orders' }]}
+        className="mb-0"
         actions={
           <div className="flex flex-wrap gap-2">
             {canConfirmOrder && (
@@ -230,6 +230,6 @@ export function SalesOrdersPage() {
           )}
         </>
       )}
-    </ContentContainer>
+    </div>
   );
 }

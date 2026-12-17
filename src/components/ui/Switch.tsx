@@ -34,7 +34,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
   const isBlocked = disabled || locked;
 
   return (
-    <div className={cn('inline-flex items-start gap-3', className)}>
+    <div className={cn('inline-flex min-h-[var(--touch-target-min)] md:min-h-0 items-center gap-3', className)}>
       <button
         ref={ref}
         id={switchId}
@@ -49,7 +49,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
           }
         }}
         className={cn(
-          'relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-pill border border-transparent transition-colors duration-150',
+          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-pill border border-transparent transition-colors duration-150',
           checked ? 'bg-brand' : 'bg-line-control',
           isBlocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
         )}

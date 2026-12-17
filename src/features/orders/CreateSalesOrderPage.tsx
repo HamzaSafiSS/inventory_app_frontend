@@ -6,7 +6,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { Alert, InlineNotice, useToast } from '../../components/feedback';
-import { Card, ContentContainer, DetailPanel, FormSection, SplitLayout } from '../../components/layout';
+import { Card, DetailPanel, FormSection, SplitLayout } from '../../components/layout';
 import { Button } from '../../components/ui/Button';
 import { Combobox } from '../../components/ui/Combobox';
 import { CurrencyInput } from '../../components/ui/CurrencyInput';
@@ -117,14 +117,14 @@ export function CreateSalesOrderPage() {
           orderSource === 'EXTERNAL_INTEGRATION' ? externalOrderRef.trim() || undefined : undefined,
         customerId,
         deliveryAddressId: deliveryAddressId || undefined,
-        primaryWarehouseId: primaryWarehouseId || undefined,
+        primaryWarehouseId: activePrimaryWarehouseId || undefined,
         shippingCharge: Number(shippingCharge) || 0,
         taxExempt,
         confirmImmediately,
         notes: notes.trim() || undefined,
         items: lines.map((l) => ({
           productVariantId: l.productVariantId,
-          warehouseId: l.warehouseId || primaryWarehouseId || undefined,
+          warehouseId: l.warehouseId || activePrimaryWarehouseId || undefined,
           quantity: Number(l.quantity) || 1,
           unitPrice: Number(l.unitPrice) || 0,
         })),
@@ -142,6 +142,10 @@ export function CreateSalesOrderPage() {
     onError: (err) => setFormError(normalizeApiError(err).message),
   });
 
+  const activePrimaryWarehouseId =
+    primaryWarehouseId && warehouses.some((w) => w.id === primaryWarehouseId)
+      ? primaryWarehouseId
+      : (effectiveWarehouseId ?? '');
   const subtotal = lines.reduce(
     (sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0),
     0
@@ -169,7 +173,7 @@ export function CreateSalesOrderPage() {
   };
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="New Sales Order"
         subtitle="Create staff or external orders with full-quantity atomic warehouse reservation"
@@ -178,6 +182,7 @@ export function CreateSalesOrderPage() {
           { label: 'Sales Orders', to: '/orders' },
           { label: 'New Sales Order' },
         ]}
+        className="mb-0"
       />
 
       <SplitLayout
@@ -255,7 +260,7 @@ export function CreateSalesOrderPage() {
               )}
               <FormField label="Primary Warehouse" optional>
                 <Select
-                  value={primaryWarehouseId}
+                  value={activePrimaryWarehouseId}
                   onChange={(e) => setPrimaryWarehouseId(e.target.value)}
                   options={[
                     { value: '', label: 'Select warehouse...' },
@@ -302,9 +307,9 @@ export function CreateSalesOrderPage() {
               {lines.map((line, index) => (
                 <div
                   key={line.key}
-                  className="grid grid-cols-1 gap-3 rounded-md border border-line-subtle p-3 sm:grid-cols-12 items-end"
+                  className="grid grid-cols-1 gap-3 rounded-md border border-line-subtle p-3 md:grid-cols-12 items-end"
                 >
-                  <div className="sm:col-span-5">
+                  <div className="md:col-span-4">
                     <FormField label={`Line ${index + 1} SKU Variant`} required>
                       <Combobox
                         value={line.productVariantId}
@@ -329,7 +334,7 @@ export function CreateSalesOrderPage() {
                       />
                     </FormField>
                   </div>
-                  <div className="sm:col-span-3">
+                  <div className="md:col-span-3">
                     <FormField label="Warehouse">
                       <Select
                         value={line.warehouseId}
@@ -347,7 +352,7 @@ export function CreateSalesOrderPage() {
                       />
                     </FormField>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div className="md:col-span-2">
                     <FormField label="Qty">
                       <NumberInput
                         min={0.0001}
@@ -362,7 +367,7 @@ export function CreateSalesOrderPage() {
                       />
                     </FormField>
                   </div>
-                  <div className="sm:col-span-2 flex items-center gap-1">
+                  <div className="md:col-span-3 flex items-end gap-1.5">
                     <FormField label="Price (ETB)" className="flex-1">
                       <CurrencyInput
                         value={line.unitPrice}
@@ -481,6 +486,6 @@ export function CreateSalesOrderPage() {
           </DetailPanel>
         }
       />
-    </ContentContainer>
+    </div>
   );
 }

@@ -33,9 +33,7 @@ export function PortalNotificationsPage() {
   const { account, linkedCompanies } = usePortalAuth();
   const linkedScopeKey = buildLinkedScopeKey(linkedCompanies);
 
-  const isPrefsRoute = location.pathname.includes('/preferences');
-
-  const [tab, setTab] = useState(isPrefsRoute ? 'preferences' : 'inbox');
+  const tab = location.pathname.includes('/preferences') ? 'preferences' : 'inbox';
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [channelFilter, setChannelFilter] = useState('');
   const [page, setPage] = useState(0);
@@ -169,7 +167,6 @@ export function PortalNotificationsPage() {
               leadingIcon={SlidersHorizontal}
               onClick={() => {
                 const next = tab === 'inbox' ? 'preferences' : 'inbox';
-                setTab(next);
                 navigate(
                   next === 'preferences'
                     ? '/portal/notifications/preferences'
@@ -186,7 +183,6 @@ export function PortalNotificationsPage() {
       <Tabs
         activeId={tab}
         onChange={(nextTab) => {
-          setTab(nextTab);
           navigate(
             nextTab === 'preferences'
               ? '/portal/notifications/preferences'

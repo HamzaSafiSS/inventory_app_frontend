@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, KpiCard, SummaryStrip, type DataTableColumn } from '../../components/data-display';
 import { Alert, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -31,7 +31,7 @@ export function AdminMonitoringPage() {
   const canJobView = hasPermission(PERMISSIONS.BACKGROUND_JOB_VIEW);
   const canJobManage = hasPermission(PERMISSIONS.BACKGROUND_JOB_MANAGE);
 
-  const [tab, setTab] = useState(canJobView ? 'jobs' : 'delivery');
+  const [tab, setTab] = useState(canJobView ? 'jobs' : canNotifAdmin ? 'delivery' : 'templates');
   const [jobStatusFilter, setJobStatusFilter] = useState('');
   const [retryTarget, setRetryTarget] = useState<BackgroundJobView | null>(null);
   const [cancelTarget, setCancelTarget] = useState<BackgroundJobView | null>(null);
@@ -229,10 +229,12 @@ export function AdminMonitoringPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="System Monitoring & Notifications"
         subtitle="Company-scoped background jobs, transactional outbox events, and notification delivery health."
+        breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'System Monitoring' }]}
+        className="mb-0"
         actions={
           <Button
             variant="outline"
@@ -402,6 +404,6 @@ export function AdminMonitoringPage() {
         }
         confirmLabel="Cancel Job"
       />
-    </ContentContainer>
+    </div>
   );
 }

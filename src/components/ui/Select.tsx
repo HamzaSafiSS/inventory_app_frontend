@@ -44,7 +44,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         aria-invalid={isInvalid ? true : rest['aria-invalid']}
         className={cn(
           'w-full appearance-none rounded-sm border border-line-control bg-surface pl-3 pr-9 text-sm text-ink transition-colors duration-150',
-          'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+          'focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           SELECT_SIZE_CLASSES[size],
           isInvalid && 'border-status-error-solid bg-status-error-bg/40',
           disabled && 'cursor-not-allowed bg-state-disabled-bg text-state-disabled-text border-state-disabled-border',

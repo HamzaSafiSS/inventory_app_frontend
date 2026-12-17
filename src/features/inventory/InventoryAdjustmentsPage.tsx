@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, type DataTableColumn } from '../../components/data-display';
 import { Alert, InlineNotice, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
@@ -211,8 +211,17 @@ export function InventoryAdjustmentsPage() {
     },
   ];
 
+  const activeCountWarehouseId =
+    countWarehouseId && warehouses.some((w) => w.id === countWarehouseId)
+      ? countWarehouseId
+      : (effectiveWarehouseId ?? warehouses[0]?.id ?? '');
+  const activeAdjWarehouseId =
+    adjWarehouseId && warehouses.some((w) => w.id === adjWarehouseId)
+      ? adjWarehouseId
+      : (effectiveWarehouseId ?? warehouses[0]?.id ?? '');
+
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Adjustments & Physical Counts"
         subtitle="Record auditable stock pool changes and reconcile physical warehouse counts"
@@ -221,6 +230,7 @@ export function InventoryAdjustmentsPage() {
           { label: 'Stock Balances', to: '/inventory/balances' },
           { label: 'Adjustments & Counts' },
         ]}
+        className="mb-0"
         actions={
           <div className="flex flex-wrap gap-2">
             {canCount && (
@@ -358,10 +368,11 @@ export function InventoryAdjustmentsPage() {
       <Modal
         open={adjOpen}
         onClose={() => setAdjOpen(false)}
+        isLoading={createAdjMutation.isPending}
         title="Record Stock Adjustment"
         footer={
           <>
-            <Button variant="outline" onClick={() => setAdjOpen(false)}>
+            <Button variant="outline" disabled={createAdjMutation.isPending} onClick={() => setAdjOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="adj-form" isLoading={createAdjMutation.isPending}>
@@ -375,12 +386,12 @@ export function InventoryAdjustmentsPage() {
           className="flex flex-col gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!adjWarehouseId || !adjVariantId || !adjReasonCode.trim()) {
+            if (!activeAdjWarehouseId || !adjVariantId || !adjReasonCode.trim()) {
               setAdjError('Warehouse, variant, and reason code are required.');
               return;
             }
             createAdjMutation.mutate({
-              warehouseId: adjWarehouseId,
+              warehouseId: activeAdjWarehouseId,
               productVariantId: adjVariantId,
               adjustmentType: adjType,
               quantity: Number(adjQty),
@@ -397,7 +408,7 @@ export function InventoryAdjustmentsPage() {
           </InlineNotice>
           <FormField label="Warehouse" required>
             <Select
-              value={adjWarehouseId}
+              value={activeAdjWarehouseId}
               onChange={(e) => setAdjWarehouseId(e.target.value)}
               options={[
                 { value: '', label: 'Select warehouse...' },
@@ -454,10 +465,11 @@ export function InventoryAdjustmentsPage() {
       <Modal
         open={countOpen}
         onClose={() => setCountOpen(false)}
+        isLoading={createCountMutation.isPending}
         title="Start Physical Stock Count"
         footer={
           <>
-            <Button variant="outline" onClick={() => setCountOpen(false)}>
+            <Button variant="outline" disabled={createCountMutation.isPending} onClick={() => setCountOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="start-count-form" isLoading={createCountMutation.isPending}>
@@ -471,9 +483,9 @@ export function InventoryAdjustmentsPage() {
           className="flex flex-col gap-3.5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!countWarehouseId || !countNumber.trim()) return;
+            if (!activeCountWarehouseId || !countNumber.trim()) return;
             createCountMutation.mutate({
-              warehouseId: countWarehouseId,
+              warehouseId: activeCountWarehouseId,
               countNumber: countNumber.trim(),
               notes: countNotes.trim() || undefined,
             });
@@ -489,7 +501,7 @@ export function InventoryAdjustmentsPage() {
           </FormField>
           <FormField label="Warehouse" required>
             <Select
-              value={countWarehouseId}
+              value={activeCountWarehouseId}
               onChange={(e) => setCountWarehouseId(e.target.value)}
               options={[
                 { value: '', label: 'Select warehouse...' },
@@ -505,7 +517,7 @@ export function InventoryAdjustmentsPage() {
           </FormField>
         </form>
       </Modal>
-    </ContentContainer>
+    </div>
   );
 }
 

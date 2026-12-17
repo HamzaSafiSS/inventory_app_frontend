@@ -99,7 +99,7 @@ function ConfirmationDialogContent({
         onClick={() => {
           if (!isLoading) handleClose();
         }}
-        className="fixed inset-0 bg-[#0f172a]/45"
+        className="fixed inset-0 bg-surface-dark/45"
       />
       <div
         ref={dialogRef}
@@ -108,7 +108,7 @@ function ConfirmationDialogContent({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="relative z-[1] flex w-full max-w-full flex-col overflow-hidden rounded-t-2xl md:max-w-[440px] md:rounded-xl border border-line-subtle bg-surface shadow-lg focus:outline-none"
+        className="relative z-[1] flex max-h-[90vh] w-full max-w-full flex-col overflow-hidden rounded-t-2xl md:max-w-[440px] md:rounded-xl border border-line-subtle bg-surface shadow-lg focus:outline-none"
       >
         <div className="flex items-start gap-3.5 px-5 pt-5 pb-4">
           <div
@@ -134,7 +134,7 @@ function ConfirmationDialogContent({
         </div>
 
         {(extraContent || requireReason) && (
-          <div className="flex flex-col gap-3 px-5 pb-4">
+          <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">
             {extraContent}
             {requireReason && (
               <div className="flex flex-col gap-1.5">

@@ -13,7 +13,7 @@ import {
 } from '../../components/data-display';
 import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { Alert, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Drawer, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
@@ -157,11 +157,12 @@ export function SuppliersPage() {
   ];
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Suppliers Directory"
         subtitle="Manage vendor contacts and supplied variant mappings"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Suppliers' }]}
+        className="mb-0"
         actions={
           canManage ? (
             <Button leadingIcon={Plus} onClick={() => setCreateOpen(true)}>
@@ -220,10 +221,11 @@ export function SuppliersPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        isLoading={createMutation.isPending}
         title="Create Supplier"
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="outline" disabled={createMutation.isPending} onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="create-supplier-form" isLoading={createMutation.isPending}>
@@ -306,6 +308,6 @@ export function SuppliersPage() {
           </div>
         )}
       </Drawer>
-    </ContentContainer>
+    </div>
   );
 }

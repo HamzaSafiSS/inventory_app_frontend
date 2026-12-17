@@ -14,7 +14,7 @@ import { IdentifierChip } from '../../components/domain/IdentifierChip';
 import { MoneyDisplay } from '../../components/domain/MoneyDisplay';
 import { PaymentStatusDisplay, type PaymentMethodKind } from '../../components/domain/PaymentStatusDisplay';
 import { Alert, InlineNotice, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Drawer, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
 import { Combobox } from '../../components/ui/Combobox';
@@ -187,11 +187,12 @@ export function PaymentsPage() {
   );
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Payments & Allocations"
         subtitle="Record externally received Cash, Bank Transfer, and Mobile Money payments and allocate across customer orders"
         breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Payments' }]}
+        className="mb-0"
         actions={
           canRecord ? (
             <Button
@@ -277,10 +278,11 @@ export function PaymentsPage() {
       <Modal
         open={recordOpen}
         onClose={() => setRecordOpen(false)}
+        isLoading={recordMutation.isPending}
         title="Record Externally Received Payment"
         footer={
           <>
-            <Button variant="outline" onClick={() => setRecordOpen(false)}>
+            <Button variant="outline" disabled={recordMutation.isPending} onClick={() => setRecordOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" form="record-payment-form" isLoading={recordMutation.isPending}>
@@ -442,6 +444,6 @@ export function PaymentsPage() {
           </div>
         )}
       </Drawer>
-    </ContentContainer>
+    </div>
   );
 }

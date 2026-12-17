@@ -11,6 +11,7 @@ export interface ErrorStateProps {
   title?: string;
   description?: string;
   correlationId?: string;
+  headingAs?: 'h1' | 'h3';
   onRetry?: () => void;
   action?: ReactNode;
   className?: string;
@@ -47,11 +48,13 @@ export function ErrorState({
   title,
   description,
   correlationId,
+  headingAs = 'h3',
   onRetry,
   action,
   className,
 }: ErrorStateProps) {
   const preset = ERROR_PRESETS[kind];
+  const HeadingTag = headingAs;
 
   return (
     <div
@@ -64,7 +67,7 @@ export function ErrorState({
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-status-error-bg text-status-error-text">
         <Icon icon={preset.icon} size="xl" className="h-7 w-7" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-ink">{title ?? preset.title}</h3>
+      <HeadingTag className="mt-4 text-base font-semibold text-ink">{title ?? preset.title}</HeadingTag>
       <p className="mt-1.5 max-w-md text-sm text-ink-secondary">
         {description ?? preset.description}
       </p>

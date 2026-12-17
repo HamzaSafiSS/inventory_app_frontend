@@ -15,10 +15,11 @@ import {
 } from '../../components/data-display';
 import { ShipmentStatusTimeline } from '../../components/domain/ShipmentStatusTimeline';
 import { Alert, EmptyState, useToast } from '../../components/feedback';
-import { Card, ContentContainer } from '../../components/layout';
+import { Card } from '../../components/layout';
 import { Tabs } from '../../components/navigation/Tabs';
 import { ConfirmationDialog, Modal } from '../../components/overlay';
 import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/ui/Checkbox';
 import { FileUpload } from '../../components/ui/FileUpload';
 import { FormField } from '../../components/ui/FormField';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -289,7 +290,7 @@ export function DeliveriesPage() {
         <div className="flex flex-col">
           <Link
             to={`/deliveries/${row.id}`}
-            className="font-mono text-xs font-semibold text-brand-primary hover:underline"
+            className="font-mono text-xs font-semibold text-brand hover:underline"
           >
             {row.deliveryNumber}
           </Link>
@@ -355,12 +356,18 @@ export function DeliveriesPage() {
       })) ?? [];
 
     return (
-      <ContentContainer variant="workspace">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title={d ? `Delivery ${d.deliveryNumber}` : 'Delivery Detail'}
           subtitle={
             d ? `${d.customerNameSnapshot} · Order ${d.orderNumber}` : 'Loading delivery shipment...'
           }
+          breadcrumbs={[
+            { label: 'Overview', to: '/' },
+            { label: 'Deliveries', to: '/deliveries' },
+            { label: d?.deliveryNumber ?? 'Detail' },
+          ]}
+          className="mb-0"
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => navigate('/deliveries')}>
@@ -575,11 +582,12 @@ export function DeliveriesPage() {
         <Modal
           open={assignOpen}
           onClose={() => setAssignOpen(false)}
+          isLoading={assignMutation.isPending}
           title="Assign Delivery Personnel"
           description="Enter the delivery personnel membership UUID from company staff records."
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setAssignOpen(false)}>
+              <Button variant="outline" disabled={assignMutation.isPending} onClick={() => setAssignOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -612,10 +620,11 @@ export function DeliveriesPage() {
         <Modal
           open={attemptOpen}
           onClose={() => setAttemptOpen(false)}
+          isLoading={attemptMutation.isPending}
           title="Record Delivery Attempt"
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setAttemptOpen(false)}>
+              <Button variant="outline" disabled={attemptMutation.isPending} onClick={() => setAttemptOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -657,25 +666,23 @@ export function DeliveriesPage() {
             <FormField label="Notes" htmlFor="attempt-notes">
               <Textarea id="attempt-notes" rows={2} value={attemptNotes} onChange={(e) => setAttemptNotes(e.target.value)} />
             </FormField>
-            <label className="flex items-center gap-2 text-sm text-ink">
-              <input
-                type="checkbox"
-                checked={attemptMarkFailed}
-                onChange={(e) => setAttemptMarkFailed(e.target.checked)}
-              />
-              Mark overall delivery as failed immediately (does not cancel sales order)
-            </label>
+            <Checkbox
+              label="Mark overall delivery as failed immediately (does not cancel sales order)"
+              checked={attemptMarkFailed}
+              onChange={(e) => setAttemptMarkFailed(e.target.checked)}
+            />
           </div>
         </Modal>
 
         <Modal
           open={podOpen}
           onClose={() => setPodOpen(false)}
+          isLoading={podMutation.isPending}
           title="Confirm Proof of Delivery (POD)"
           description="Evidence references use URL/reference strings in v1 (GAP-10 Option A)."
           footer={
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setPodOpen(false)}>
+              <Button variant="outline" disabled={podMutation.isPending} onClick={() => setPodOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -736,15 +743,17 @@ export function DeliveriesPage() {
           impactSummary="Marks the delivery as failed. The underlying Sales Order is never automatically cancelled or returned."
           confirmLabel="Mark Delivery Failed"
         />
-      </ContentContainer>
+      </div>
     );
   }
 
   return (
-    <ContentContainer variant="workspace">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Delivery & Shipments"
         subtitle="Manage dispatched shipments, courier assignments, attempts, and Proof of Delivery."
+        breadcrumbs={[{ label: 'Overview', to: '/' }, { label: 'Deliveries' }]}
+        className="mb-0"
         actions={
           canManage ? (
             <Button leadingIcon={Plus} onClick={() => void openCreateModal()}>
@@ -831,10 +840,11 @@ export function DeliveriesPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        isLoading={createMutation.isPending}
         title="Create Delivery from Dispatched Fulfillment"
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button variant="outline" disabled={createMutation.isPending} onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -891,6 +901,6 @@ export function DeliveriesPage() {
           </FormField>
         </div>
       </Modal>
-    </ContentContainer>
+    </div>
   );
 }

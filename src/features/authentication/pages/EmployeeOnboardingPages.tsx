@@ -262,13 +262,13 @@ export function EmployeeRegisterNoticePage() {
         <div className="flex flex-col gap-2">
           <Link
             to="/auth/accept-invitation"
-            className="inline-flex h-[var(--control-height-md)] items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-ink-inverse hover:bg-brand-hover"
+            className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-ink-inverse hover:bg-brand-hover"
           >
             Accept Invitation
           </Link>
           <Link
             to="/auth/login"
-            className="inline-flex h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             Back to Sign In
           </Link>

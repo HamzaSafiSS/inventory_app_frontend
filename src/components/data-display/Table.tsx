@@ -189,7 +189,7 @@ export function SortSelect({ value, onChange, options, className }: SortSelectPr
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 rounded-sm border border-line-control bg-surface px-2.5 text-xs text-ink focus:border-brand focus:outline-none"
+        className="min-h-[var(--touch-target-min)] md:min-h-0 md:h-9 rounded-sm border border-line-control bg-surface px-2.5 text-xs text-ink focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

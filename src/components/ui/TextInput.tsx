@@ -34,7 +34,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 
   const inputClassName = cn(
     'w-full rounded-sm border border-line-control bg-surface px-3 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150',
-    'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+    'focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
     INPUT_SIZE_CLASSES[size],
     variant === 'code' && 'font-mono tracking-tight',
     isInvalid && 'border-status-error-solid bg-status-error-bg/40 focus:border-status-error-solid focus:ring-status-error-solid/20',
