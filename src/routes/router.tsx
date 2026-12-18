@@ -7,6 +7,8 @@ import {
   EmployeeActivateAccountPage,
   EmployeeRegisterNoticePage,
 } from '../features/authentication/pages/EmployeeOnboardingPages';
+import { OwnerSignupPage } from '../features/authentication/pages/OwnerSignupPage';
+import { CreateCompanyPage } from '../features/company';
 import {
   EmployeeForgotPasswordPage,
   EmployeeResetPasswordPage,
@@ -46,6 +48,8 @@ import {
   InventoryBalancesPage,
   NotificationsPage,
   PaymentsPage,
+  PlatformCompaniesPage,
+  PlatformUsersPage,
   PortalCreateOrderPage,
   PortalNotificationsPage,
   PortalOrderDetailPage,
@@ -74,6 +78,14 @@ export const appRoutes = [
     ),
   },
   { path: '/auth/register', element: <EmployeeRegisterNoticePage /> },
+  {
+    path: '/auth/signup',
+    element: (
+      <RedirectIfEmployeeAuthenticated>
+        <OwnerSignupPage />
+      </RedirectIfEmployeeAuthenticated>
+    ),
+  },
   { path: '/auth/forgot-password', element: <EmployeeForgotPasswordPage /> },
   { path: '/auth/reset-password', element: <EmployeeResetPasswordPage /> },
   { path: '/auth/activate', element: <EmployeeActivateAccountPage /> },
@@ -83,6 +95,14 @@ export const appRoutes = [
     element: (
       <RequireEmployeeAuth requireActiveCompany={false}>
         <CompanySelectionPage />
+      </RequireEmployeeAuth>
+    ),
+  },
+  {
+    path: '/companies/new',
+    element: (
+      <RequireEmployeeAuth requireActiveCompany={false}>
+        <CreateCompanyPage />
       </RequireEmployeeAuth>
     ),
   },
@@ -453,7 +473,9 @@ export const appRoutes = [
         path: 'companies',
         element: (
           <RequirePlatformAuth requiredPermission={PERMISSIONS.PLATFORM_COMPANY_VIEW}>
-            <ModuleRoutePlaceholderPage title="Tenant Companies" requiredPermission={PERMISSIONS.PLATFORM_COMPANY_VIEW} />
+            <RouteSuspense>
+              <PlatformCompaniesPage />
+            </RouteSuspense>
           </RequirePlatformAuth>
         ),
       },
@@ -461,7 +483,9 @@ export const appRoutes = [
         path: 'users',
         element: (
           <RequirePlatformAuth requiredPermission={PERMISSIONS.PLATFORM_USER_VIEW}>
-            <ModuleRoutePlaceholderPage title="Platform Users" requiredPermission={PERMISSIONS.PLATFORM_USER_VIEW} />
+            <RouteSuspense>
+              <PlatformUsersPage />
+            </RouteSuspense>
           </RequirePlatformAuth>
         ),
       },

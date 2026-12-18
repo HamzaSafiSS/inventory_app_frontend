@@ -257,12 +257,18 @@ export function EmployeeRegisterNoticePage() {
         <Alert
           tone="info"
           title="Invite-only internal access"
-          description="Internal employee accounts are provisioned by a Company Administrator or Company Owner. Ask your administrator for an invitation token."
+          description="Internal employee accounts are provisioned by a Company Administrator or Company Owner. Ask your administrator for an invitation token, or sign up as a Company Owner to create a new company."
         />
         <div className="flex flex-col gap-2">
           <Link
-            to="/auth/accept-invitation"
+            to="/auth/signup"
             className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-ink-inverse hover:bg-brand-hover"
+          >
+            Sign Up as Company Owner
+          </Link>
+          <Link
+            to="/auth/accept-invitation"
+            className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             Accept Invitation
           </Link>

@@ -104,6 +104,16 @@ export const PortalNotificationsPage = lazy(() =>
     default: m.PortalNotificationsPage,
   }))
 );
+export const PlatformCompaniesPage = lazy(() =>
+  import('../features/platform/PlatformCompaniesPage').then((m) => ({
+    default: m.PlatformCompaniesPage,
+  }))
+);
+export const PlatformUsersPage = lazy(() =>
+  import('../features/platform/PlatformUsersPage').then((m) => ({
+    default: m.PlatformUsersPage,
+  }))
+);
 
 export function RouteSuspense({ children }: { children: ReactNode }) {
   return (

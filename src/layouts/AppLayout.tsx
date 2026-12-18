@@ -87,6 +87,17 @@ export function AppLayout({ navGroups, children }: AppLayoutProps) {
           },
         ]
       : []),
+    ...(user?.companyOwner
+      ? [
+          {
+            id: 'create-company',
+            label: 'Create Company',
+            icon: Building2,
+            onSelect: () => navigate('/companies/new'),
+            dividerAbove: memberships.length <= 1,
+          },
+        ]
+      : []),
     {
       id: 'sign-out',
       label: 'Sign Out',

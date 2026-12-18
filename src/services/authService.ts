@@ -10,6 +10,7 @@ import type {
   ForgotPasswordCommand,
   LoginCommand,
   MembershipSummaryView,
+  RegisterOwnerCommand,
   ResetPasswordCommand,
   SwitchCompanyCommand,
   UserProfileView,
@@ -21,6 +22,17 @@ export const authService = {
     const response = await apiClient.get<ApiResponse<CsrfTokenResponse>>('/auth/csrf');
     if (!response.data.data) {
       throw new Error('Missing CSRF token payload');
+    }
+    return response.data.data;
+  },
+
+  async registerOwner(command: RegisterOwnerCommand): Promise<UserProfileView> {
+    const response = await apiClient.post<ApiResponse<UserProfileView>>(
+      '/auth/register-owner',
+      command
+    );
+    if (!response.data.data) {
+      throw new Error('Missing owner registration payload');
     }
     return response.data.data;
   },

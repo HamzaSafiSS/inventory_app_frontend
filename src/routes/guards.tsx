@@ -73,6 +73,9 @@ export function RequireEmployeeAuth({
   }
 
   if (requireActiveCompany && !activeCompany && memberships.length === 0) {
+    if (user.companyOwner) {
+      return <Navigate to="/companies/new" replace />;
+    }
     return <NoCompanyMembershipView />;
   }
 

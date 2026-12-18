@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Building2, Check, ChevronDown, Loader2 } from 'lucide-react';
+import { Building2, Check, ChevronDown, Loader2, Plus } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { Icon } from '../../components/common/Icon';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Alert } from '../../components/feedback/Alert';
@@ -14,7 +15,8 @@ export interface CompanySwitcherProps {
 }
 
 export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcherProps) {
-  const { activeCompany, memberships, isSwitchingCompany, switchCompany } = useEmployeeAuth();
+  const { user, activeCompany, memberships, isSwitchingCompany, switchCompany } = useEmployeeAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
 
@@ -124,6 +126,22 @@ export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcher
             })
           )}
         </div>
+
+        {user?.companyOwner && (
+          <div className="border-t border-line-subtle pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate('/companies/new');
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-semibold text-brand transition-colors hover:bg-brand-tint"
+            >
+              <Icon icon={Plus} size="xs" />
+              <span>Create New Company</span>
+            </button>
+          </div>
+        )}
       </div>
     </Popover>
   );

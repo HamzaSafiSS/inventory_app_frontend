@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowRight, Building2, LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { ArrowRight, Building2, LogOut, Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
 import { Icon } from '../../../components/common/Icon';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { Alert } from '../../../components/feedback/Alert';
@@ -52,7 +52,22 @@ export function CompanySelectionPage() {
             icon={Building2}
             tone="warning"
             title="No active company memberships"
-            description="Your account does not hold an active membership in any company. Contact a Company Administrator for an invitation."
+            description={
+              user?.companyOwner
+                ? 'Your Company Owner account does not have a company yet. Create your first company to begin.'
+                : 'Your account does not hold an active membership in any company. Contact a Company Administrator for an invitation.'
+            }
+            action={
+              user?.companyOwner ? (
+                <Link
+                  to="/companies/new"
+                  className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md bg-brand px-4 text-sm font-medium text-ink-inverse hover:bg-brand-hover"
+                >
+                  <Icon icon={Plus} size="xs" />
+                  <span>Create Company</span>
+                </Link>
+              ) : undefined
+            }
           />
         ) : (
           <div className="flex flex-col gap-2.5">
@@ -100,6 +115,15 @@ export function CompanySelectionPage() {
                 </div>
               );
             })}
+            {user?.companyOwner && (
+              <Link
+                to="/companies/new"
+                className="mt-1 inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                <Icon icon={Plus} size="xs" />
+                <span>Create Another Company</span>
+              </Link>
+            )}
           </div>
         )}
       </div>

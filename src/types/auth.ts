@@ -8,6 +8,55 @@ export interface UserProfileView {
   actorType: ActorType | string;
   accountStatus: string;
   emailVerified: boolean;
+  companyOwner?: boolean;
+}
+
+export interface RegisterOwnerCommand {
+  fullName: string;
+  email: string;
+  phoneNumber?: string;
+  password: string;
+}
+
+export interface CompanyView {
+  id: string;
+  companyCode: string;
+  companyName: string;
+  legalName: string | null;
+  businessRegistrationNumber: string | null;
+  taxIdentificationNumber: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  address: string | null;
+  defaultCurrency: string;
+  defaultLanguage: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface CreateCompanyCommand {
+  companyCode: string;
+  companyName: string;
+  legalName?: string;
+  businessRegistrationNumber?: string;
+  taxIdentificationNumber?: string;
+  email?: string;
+  phoneNumber?: string;
+  address?: string;
+  defaultCurrency?: string;
+  defaultLanguage?: string;
+}
+
+export interface PlatformUserView {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string | null;
+  accountStatus: string;
+  emailVerified: boolean;
+  superAdmin: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
 export interface MembershipSummaryView {

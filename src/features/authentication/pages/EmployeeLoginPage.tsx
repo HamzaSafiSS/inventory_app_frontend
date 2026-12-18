@@ -19,9 +19,13 @@ export function EmployeeLoginPage() {
   const { login, sessionMessage, clearSessionMessage } = useEmployeeAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const locationState = location.state as { from?: string; expired?: boolean } | null;
+  const locationState = location.state as {
+    from?: string;
+    expired?: boolean;
+    registeredEmail?: string;
+  } | null;
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(locationState?.registeredEmail ?? '');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -69,6 +73,16 @@ export function EmployeeLoginPage() {
         return;
       }
 
+      if (
+        result.user.actorType === 'INTERNAL_USER' &&
+        result.user.companyOwner &&
+        !result.activeCompany &&
+        (result.memberships?.length ?? 0) === 0
+      ) {
+        navigate('/companies/new', { replace: true });
+        return;
+      }
+
       const target =
         locationState?.from &&
         !locationState.from.startsWith('/auth') &&
@@ -100,6 +114,12 @@ export function EmployeeLoginPage() {
       subtitle="Internal employees and platform administrators"
       footer={
         <div className="flex flex-col gap-1.5">
+          <p>
+            Starting a new business?{' '}
+            <Link to="/auth/signup" className="font-medium text-brand hover:underline">
+              Sign up as Company Owner
+            </Link>
+          </p>
           <p>
             Need to activate an account or accept an invitation?{' '}
             <Link to="/auth/accept-invitation" className="font-medium text-brand hover:underline">

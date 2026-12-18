@@ -129,6 +129,7 @@ const SKIP_401_RETRY_PATHS = [
   '/auth/refresh',
   '/auth/logout',
   '/auth/register',
+  '/auth/register-owner',
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/activate',
