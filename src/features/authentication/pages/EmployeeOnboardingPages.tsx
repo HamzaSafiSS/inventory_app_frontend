@@ -215,7 +215,7 @@ export function EmployeeAcceptInvitationPage() {
         <FormField
           label="New Password"
           optional
-          helperText="Provide if creating a new account (min 10 chars with upper, lower, digit, symbol)."
+          helperText="Provide if creating a new account (minimum 4 characters)."
         >
           <PasswordInput
             autoComplete="new-password"

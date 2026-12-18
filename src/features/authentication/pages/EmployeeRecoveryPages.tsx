@@ -16,7 +16,7 @@ const forgotSchema = z.object({
 
 const resetSchema = z.object({
   token: z.string().trim().min(1, 'Reset token is required'),
-  newPassword: z.string().min(10, 'Password must be at least 10 characters'),
+  newPassword: z.string().min(4, 'Password must be at least 4 characters').max(128, 'Password must not exceed 128 characters'),
 });
 
 export function EmployeeForgotPasswordPage() {
@@ -174,7 +174,7 @@ export function EmployeeResetPasswordPage() {
         <FormField
           label="New Password"
           required
-          helperText="Minimum 10 characters with uppercase, lowercase, number, and symbol."
+          helperText="Minimum 4 characters."
           error={fieldErrors.newPassword}
         >
           <PasswordInput

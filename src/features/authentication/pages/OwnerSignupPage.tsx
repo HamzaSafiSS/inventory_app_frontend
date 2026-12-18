@@ -22,13 +22,8 @@ const ownerSignupSchema = z
     phoneNumber: z.string().trim().max(32, 'Phone number must not exceed 32 characters').optional(),
     password: z
       .string()
-      .min(10, 'Password must be at least 10 characters')
-      .max(128, 'Password must not exceed 128 characters')
-      .refine((val) => val === val.trim(), 'Password must not start or end with whitespace')
-      .refine(
-        (val) => /[A-Z]/.test(val) && /[a-z]/.test(val) && /\d/.test(val) && /[^A-Za-z0-9\s]/.test(val),
-        'Password must include uppercase, lowercase, digit, and special character'
-      ),
+      .min(4, 'Password must be at least 4 characters')
+      .max(128, 'Password must not exceed 128 characters'),
     confirmPassword: z.string().min(1, 'Confirm your password'),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -191,7 +186,7 @@ export function OwnerSignupPage() {
           label="Password"
           required
           error={fieldErrors.password}
-          helperText="Minimum 10 characters including uppercase, lowercase, digit, and symbol."
+          helperText="Minimum 4 characters."
         >
           <PasswordInput
             autoComplete="new-password"

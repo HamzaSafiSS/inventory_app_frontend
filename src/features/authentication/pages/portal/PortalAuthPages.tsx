@@ -20,7 +20,7 @@ const portalRegisterSchema = z.object({
   fullName: z.string().trim().min(1, 'Full name is required').max(150),
   email: z.string().trim().min(1, 'Email is required').email('Enter a valid email address').max(255),
   phoneNumber: z.string().trim().max(32).optional(),
-  password: z.string().min(10, 'Password must be at least 10 characters'),
+  password: z.string().min(4, 'Password must be at least 4 characters').max(128, 'Password must not exceed 128 characters'),
 });
 
 const portalForgotSchema = z.object({
@@ -29,7 +29,7 @@ const portalForgotSchema = z.object({
 
 const portalResetSchema = z.object({
   token: z.string().trim().min(1, 'Reset token is required'),
-  newPassword: z.string().min(10, 'Password must be at least 10 characters'),
+  newPassword: z.string().min(4, 'Password must be at least 4 characters').max(128, 'Password must not exceed 128 characters'),
 });
 
 export function PortalLoginPage() {
@@ -255,7 +255,7 @@ export function PortalRegisterPage() {
         <FormField
           label="Password"
           required
-          helperText="Minimum 10 characters with uppercase, lowercase, number, and symbol."
+          helperText="Minimum 4 characters."
           error={fieldErrors.password}
         >
           <PasswordInput
@@ -426,7 +426,7 @@ export function PortalResetPasswordPage() {
         <FormField
           label="New Password"
           required
-          helperText="Minimum 10 characters with uppercase, lowercase, number, and symbol."
+          helperText="Minimum 4 characters."
           error={fieldErrors.newPassword}
         >
           <PasswordInput
