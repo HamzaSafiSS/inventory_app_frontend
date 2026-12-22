@@ -1,20 +1,34 @@
-import { useState } from 'react';
-import { ArrowRight, Building2, LogOut, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Building2, LogOut, Plus, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '../../../components/common/Icon';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { Alert } from '../../../components/feedback/Alert';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { Button } from '../../../components/ui/Button';
+import { SYSTEM_ROLES } from '../../../config/permissions';
 import { AuthLayout } from '../../../layouts/AuthLayout';
 import { normalizeApiError } from '../../../services/apiClient';
+import { CreateCompanyAdministratorModal } from '../../admin/CreateCompanyAdministratorModal';
 import { useEmployeeAuth } from '../EmployeeAuthContext';
 
 export function CompanySelectionPage() {
   const { user, memberships, activeCompany, switchCompany, logout } = useEmployeeAuth();
   const navigate = useNavigate();
   const [selectingCompanyId, setSelectingCompanyId] = useState<string | null>(null);
+  const [assignAdminCompanyId, setAssignAdminCompanyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const ownedCompanies = useMemo(
+    () =>
+      memberships.filter(
+        (m) =>
+          m.companyStatus === 'ACTIVE' &&
+          m.membershipStatus === 'ACTIVE' &&
+          m.roles.includes(SYSTEM_ROLES.COMPANY_OWNER)
+      ),
+    [memberships]
+  );
 
   const handleSelectCompany = async (companyId: string) => {
     setError(null);
@@ -116,17 +130,34 @@ export function CompanySelectionPage() {
               );
             })}
             {user?.companyOwner && (
-              <Link
-                to="/companies/new"
-                className="mt-1 inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-              >
-                <Icon icon={Plus} size="xs" />
-                <span>Create Another Company</span>
-              </Link>
+              <div className="mt-1 flex flex-col gap-2">
+                {ownedCompanies.length > 0 && (
+                  <Button
+                    variant="outline"
+                    leadingIcon={ShieldCheck}
+                    onClick={() => setAssignAdminCompanyId(ownedCompanies[0].companyId)}
+                  >
+                    Create &amp; Assign Company Administrator
+                  </Button>
+                )}
+                <Link
+                  to="/companies/new"
+                  className="inline-flex min-h-[var(--touch-target-min)] md:min-h-0 md:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                >
+                  <Icon icon={Plus} size="xs" />
+                  <span>Create Another Company</span>
+                </Link>
+              </div>
             )}
           </div>
         )}
       </div>
+
+      <CreateCompanyAdministratorModal
+        open={Boolean(assignAdminCompanyId)}
+        onClose={() => setAssignAdminCompanyId(null)}
+        defaultCompanyId={assignAdminCompanyId}
+      />
     </AuthLayout>
   );
 }

@@ -38,6 +38,7 @@ import {
 } from './guards';
 import {
   AdminMonitoringPage,
+  CompanyUsersPage,
   CostingPage,
   CreateSalesOrderPage,
   CustomersPage,
@@ -417,7 +418,9 @@ export const appRoutes = [
         path: 'admin/users',
         element: (
           <RequireEmployeeAuth requiredAnyPermission={[PERMISSIONS.USER_VIEW, PERMISSIONS.USER_INVITE]}>
-            <ModuleRoutePlaceholderPage title="Users & Invitations" />
+            <RouteSuspense>
+              <CompanyUsersPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },

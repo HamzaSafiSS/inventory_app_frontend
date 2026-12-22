@@ -238,3 +238,88 @@ export interface OrganizationHierarchyBranchView {
   warehouses: WarehouseView[];
 }
 
+export interface LocationAssignmentSpec {
+  assignmentType: 'BRANCH' | 'WAREHOUSE';
+  branchId?: string;
+  warehouseId?: string;
+}
+
+export interface CompanyUserView {
+  userId: string;
+  membershipId: string;
+  companyId: string;
+  fullName: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  accountStatus: string | null;
+  membershipStatus: string;
+  roles: string[];
+  lastLoginAt: string | null;
+}
+
+export interface CreateCompanyAdministratorCommand {
+  fullName: string;
+  email: string;
+  phoneNumber?: string;
+  initialPassword?: string;
+  sendActivationToken: boolean;
+}
+
+export interface CreateCompanyUserCommand {
+  fullName: string;
+  email: string;
+  phoneNumber?: string;
+  initialPassword?: string;
+  sendActivationToken: boolean;
+  roleIds: string[];
+  locationAssignments?: LocationAssignmentSpec[];
+}
+
+export interface UpdateCompanyUserCommand {
+  fullName?: string;
+  phoneNumber?: string;
+  membershipStatus?: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface RoleView {
+  id: string;
+  companyId: string | null;
+  roleCode: string;
+  roleName: string;
+  description: string | null;
+  roleScope: string;
+  systemDefined: boolean;
+  status: string;
+  permissions: string[];
+}
+
+export interface CompanyMembershipView {
+  membershipId: string;
+  userId: string;
+  companyId: string;
+  status: string;
+  joinedAt: string;
+  deactivatedAt: string | null;
+  roles: string[];
+}
+
+export interface InviteEmployeeCommand {
+  email: string;
+  fullName?: string;
+  roleIds: string[];
+  locationAssignments?: LocationAssignmentSpec[];
+}
+
+export interface EmployeeInvitationView {
+  id: string;
+  companyId: string;
+  invitedEmail: string;
+  invitedFullName: string | null;
+  status: string;
+  roleIds: string[];
+  locationAssignments: LocationAssignmentSpec[];
+  expiresAt: string;
+  acceptedAt: string | null;
+  createdAt: string;
+}
+

@@ -78,6 +78,11 @@ export const AdminMonitoringPage = lazy(() =>
     default: m.AdminMonitoringPage,
   }))
 );
+export const CompanyUsersPage = lazy(() =>
+  import('../features/admin/CompanyUsersPage').then((m) => ({
+    default: m.CompanyUsersPage,
+  }))
+);
 export const PortalOrdersPage = lazy(() =>
   import('../features/portal/PortalOrdersPage').then((m) => ({ default: m.PortalOrdersPage }))
 );
