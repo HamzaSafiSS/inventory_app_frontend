@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -310,6 +310,65 @@ describe('Phase 15.3 Multi-Company Context & Switching', () => {
     );
 
     expect(screen.getByRole('heading', { name: /no active company membership/i })).toBeInTheDocument();
+  });
+
+  it('displays Active Company, company name, Create Company Administrator, and Create New Company in order for Company Owner', async () => {
+    const user = userEvent.setup();
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/'] });
+    render(
+      <AppProviders
+        queryClient={createTestQueryClient()}
+        disableAutoRestore
+        employeeAuthInitialState={{
+          status: 'authenticated',
+          accessToken: 'jwt-owner',
+          user: {
+            id: 'u-owner',
+            fullName: 'Owner User',
+            email: 'owner@example.com',
+            phoneNumber: null,
+            actorType: 'INTERNAL_USER',
+            accountStatus: 'ACTIVE',
+            emailVerified: true,
+            companyOwner: true,
+          },
+          activeCompany: {
+            companyId: 'comp-atc',
+            companyCode: 'ATC',
+            companyName: 'Addis Tech Ltd',
+            membershipId: 'mem-atc',
+            roles: ['COMPANY_OWNER'],
+            permissions: [PERMISSIONS.COMPANY_VIEW],
+            companyWideLocationAccess: true,
+            allowedBranchIds: [],
+            allowedWarehouseIds: [],
+          },
+          memberships: TWO_MEMBERSHIPS,
+          permissions: [PERMISSIONS.COMPANY_VIEW],
+          requiresCompanySelection: false,
+        }}
+      >
+        <RouterProvider router={router} />
+      </AppProviders>
+    );
+
+    await user.click(screen.getAllByRole('button', { name: /switch active company/i })[0]);
+
+    const popover = screen.getByRole('dialog');
+    const scoped = within(popover);
+    const activeLabel = scoped.getByText('Active Company');
+    const companyName = scoped.getByText('Addis Tech Ltd');
+    const createAdminBtn = scoped.getByRole('button', { name: /create company administrator/i });
+    const createCompanyBtn = scoped.getByRole('button', { name: /create new company/i });
+
+    expect(scoped.queryByText(/authorized memberships/i)).not.toBeInTheDocument();
+    expect(scoped.queryByText('COMPANY_OWNER')).not.toBeInTheDocument();
+    expect(activeLabel.compareDocumentPosition(companyName) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(companyName.compareDocumentPosition(createAdminBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(createAdminBtn.compareDocumentPosition(createCompanyBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(createAdminBtn);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });
 
