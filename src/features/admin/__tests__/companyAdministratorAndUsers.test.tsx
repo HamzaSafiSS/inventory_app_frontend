@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -169,16 +169,19 @@ describe('Company Owner Creates & Assigns Company Administrator', () => {
     expect(await screen.findByRole('heading', { name: /users & administrators/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /create company administrator/i }));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
 
-    await user.selectOptions(screen.getByLabelText(/target company/i), 'comp-2');
-    await user.type(screen.getByLabelText(/full name/i), 'Hana Tesfaye');
-    await user.type(screen.getByLabelText(/work email/i), 'hana@beta.et');
-    await user.type(screen.getByLabelText(/phone number/i), '+251911223344');
-    await user.type(screen.getByLabelText(/initial password/i), 'AdminPass!2026');
-    await user.type(screen.getByLabelText(/confirm password/i), 'AdminPass!2026');
+    await user.selectOptions(within(dialog).getByLabelText(/target company/i), 'comp-2');
+    await user.type(within(dialog).getByLabelText(/full name/i), 'Hana Tesfaye');
+    await user.type(within(dialog).getByLabelText(/work email/i), 'hana@beta.et');
+    await user.type(within(dialog).getByLabelText(/phone number/i), '+251911223344');
+    await user.type(
+      within(dialog).getByLabelText(/^initial password/i, { selector: 'input' }),
+      'AdminPass!2026'
+    );
+    await user.type(within(dialog).getByLabelText(/^confirm password/i), 'AdminPass!2026');
 
-    await user.click(screen.getByRole('button', { name: /create & assign administrator/i }));
+    await user.click(within(dialog).getByRole('button', { name: /create & assign administrator/i }));
 
     await waitFor(() => {
       expect(createAdminSpy).toHaveBeenCalledWith('comp-2', {
