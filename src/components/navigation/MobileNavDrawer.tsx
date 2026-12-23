@@ -6,6 +6,7 @@ export interface MobileNavDrawerProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  description?: string;
   contextSlot?: ReactNode;
   groups: NavGroupConfig[];
   footerSlot?: ReactNode;
@@ -16,6 +17,7 @@ export function MobileNavDrawer({
   open,
   onClose,
   title,
+  description,
   contextSlot,
   groups,
   footerSlot,
@@ -26,6 +28,7 @@ export function MobileNavDrawer({
       open={open}
       onClose={onClose}
       title={title}
+      description={description}
       side="left"
       size="sm"
       footer={footerSlot}

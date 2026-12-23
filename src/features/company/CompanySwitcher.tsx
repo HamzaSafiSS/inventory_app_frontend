@@ -29,6 +29,11 @@ export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcher
     return null;
   }
 
+  const isCompanyAdministrator = activeCompany.roles.includes(
+    SYSTEM_ROLES.COMPANY_ADMINISTRATOR
+  );
+  const isOwnerOrAdminDropdown = Boolean(user?.companyOwner) || isCompanyAdministrator;
+  const hasOwnerActions = Boolean(user?.companyOwner);
   const activeMembership = memberships.find((m) => m.companyId === activeCompany.companyId);
   const isCurrentCompanyActive = activeMembership
     ? activeMembership.companyStatus === 'ACTIVE'
@@ -92,7 +97,7 @@ export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcher
         }
       >
         <div className="flex flex-col gap-2.5">
-          <div className="border-b border-line-subtle pb-2">
+          <div className={cn(hasOwnerActions && 'border-b border-line-subtle pb-2')}>
             {isCurrentCompanyActive && (
               <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                 Active Company
@@ -101,7 +106,7 @@ export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcher
             <p className={cn('text-sm font-semibold text-ink', isCurrentCompanyActive && 'mt-0.5')}>
               {activeCompany.companyName}
             </p>
-            {!user?.companyOwner && (
+            {!isOwnerOrAdminDropdown && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {activeCompany.roles.map((role) => (
                   <StatusBadge key={role} size="sm" label={role} tone="info" />
@@ -110,11 +115,11 @@ export function CompanySwitcher({ compact = false, onSwitched }: CompanySwitcher
             )}
           </div>
 
-          {!user?.companyOwner && switchError && (
+          {!isOwnerOrAdminDropdown && switchError && (
             <Alert tone="error" title="Switch failed" description={switchError} />
           )}
 
-          {!user?.companyOwner && (
+          {!isOwnerOrAdminDropdown && (
             <div className="flex flex-col gap-1">
               <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                 Authorized Memberships ({memberships.length})

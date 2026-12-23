@@ -11,6 +11,7 @@ import type { NavGroupConfig } from '../components/navigation/NavItem';
 import { TopBar } from '../components/navigation/TopBar';
 import { DropdownMenu, type DropdownMenuItem } from '../components/overlay/DropdownMenu';
 import { buildEmployeeNavigation } from '../config/navigation';
+import { SYSTEM_ROLES } from '../config/permissions';
 import { useEmployeeAuth } from '../features/authentication/EmployeeAuthContext';
 import { CompanySwitcher } from '../features/company/CompanySwitcher';
 import { LocationSelector } from '../features/organization/LocationSelector';
@@ -43,12 +44,35 @@ export function AppLayout({ navGroups, children }: AppLayoutProps) {
     [navGroups, permissions, user?.actorType]
   );
 
+  const activeRoles =
+    activeCompany && activeCompany.roles.length > 0
+      ? activeCompany.roles
+      : user?.companyOwner
+        ? [SYSTEM_ROLES.COMPANY_OWNER]
+        : user?.actorType === 'SUPER_ADMIN'
+          ? [SYSTEM_ROLES.SUPER_ADMINISTRATOR]
+          : [];
+  const roleLabel = activeRoles.length > 0 ? activeRoles.join(', ') : null;
+
   const brandSlot = (
-    <Link to="/" className="flex items-center gap-2.5 font-semibold text-ink">
+    <Link
+      to="/"
+      title={roleLabel ? `${env.appName} — ${roleLabel}` : env.appName}
+      className="flex min-w-0 items-center gap-2.5 font-semibold text-ink"
+    >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand text-xs font-bold text-ink-inverse">
         EI
       </span>
-      {!sidebarCollapsed && <span className="truncate text-sm">{env.appName}</span>}
+      {!sidebarCollapsed && (
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-sm leading-tight">{env.appName}</span>
+          {roleLabel && (
+            <span className="mt-0.5 truncate text-[11px] font-medium leading-tight text-ink-muted">
+              {roleLabel}
+            </span>
+          )}
+        </div>
+      )}
     </Link>
   );
 
@@ -134,6 +158,7 @@ export function AppLayout({ navGroups, children }: AppLayoutProps) {
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         title={env.appName}
+        description={roleLabel ?? undefined}
         contextSlot={sidebarContextSlot}
         groups={resolvedNavGroups}
         navAriaLabel="Employee workspace mobile navigation"

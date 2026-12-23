@@ -10,6 +10,7 @@ import type { NavGroupConfig } from '../components/navigation/NavItem';
 import { TopBar } from '../components/navigation/TopBar';
 import { DropdownMenu, type DropdownMenuItem } from '../components/overlay/DropdownMenu';
 import { buildPlatformNavigation } from '../config/navigation';
+import { SYSTEM_ROLES } from '../config/permissions';
 import { useEmployeeAuth } from '../features/authentication/EmployeeAuthContext';
 import { env } from '../services/env';
 
@@ -31,12 +32,28 @@ export function PlatformLayout({
     [navGroups, permissions, user?.actorType]
   );
 
+  const roleLabel =
+    user?.actorType === 'SUPER_ADMIN' ? SYSTEM_ROLES.SUPER_ADMINISTRATOR : null;
+
   const brandSlot = (
-    <Link to="/platform" className="flex items-center gap-2.5 font-semibold text-ink">
+    <Link
+      to="/platform"
+      title={roleLabel ? `${env.appName} — ${roleLabel}` : env.appName}
+      className="flex min-w-0 items-center gap-2.5 font-semibold text-ink"
+    >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-dark text-xs font-bold text-ink-inverse">
         PA
       </span>
-      {!sidebarCollapsed && <span className="truncate text-sm">{env.appName}</span>}
+      {!sidebarCollapsed && (
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-sm leading-tight">{env.appName}</span>
+          {roleLabel && (
+            <span className="mt-0.5 truncate text-[11px] font-medium leading-tight text-ink-muted">
+              {roleLabel}
+            </span>
+          )}
+        </div>
+      )}
     </Link>
   );
 
@@ -95,6 +112,7 @@ export function PlatformLayout({
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         title="Platform Administration"
+        description={roleLabel ?? undefined}
         contextSlot={platformModeBlock}
         groups={resolvedNavGroups}
         navAriaLabel="Platform administration mobile navigation"

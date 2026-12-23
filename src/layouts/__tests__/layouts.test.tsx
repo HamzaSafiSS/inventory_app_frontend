@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ function renderAtRoute(
   options: {
     actorType?: 'INTERNAL_USER' | 'SUPER_ADMIN';
     permissions?: string[];
+    roles?: string[];
   } = {}
 ) {
   const queryClient = createTestQueryClient();
@@ -24,6 +25,7 @@ function renderAtRoute(
   });
 
   const actorType = options.actorType ?? 'INTERNAL_USER';
+  const roles = options.roles ?? ['COMPANY_OWNER'];
   const permissions =
     options.permissions ??
     (actorType === 'SUPER_ADMIN'
@@ -64,7 +66,7 @@ function renderAtRoute(
                 companyCode: 'ATC',
                 companyName: 'Addis Tech Ltd',
                 membershipId: 'mem-1',
-                roles: ['COMPANY_OWNER'],
+                roles,
                 permissions,
                 companyWideLocationAccess: true,
                 allowedBranchIds: [],
@@ -82,7 +84,7 @@ function renderAtRoute(
                   companyStatus: 'ACTIVE',
                   membershipStatus: 'ACTIVE',
                   joinedAt: '2026-01-01T00:00:00Z',
-                  roles: ['COMPANY_OWNER'],
+                  roles,
                 },
               ],
         permissions,
@@ -137,19 +139,24 @@ describe('Phase 15.2/15.3 Application Layouts & Route Isolation', () => {
 
     const sidebar = document.querySelector('aside');
     expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+    expect(within(sidebar!).getByText('Enterprise Inventory')).toBeInTheDocument();
+    expect(within(sidebar!).getByText('COMPANY_OWNER')).toBeInTheDocument();
 
     const collapseButton = screen.getByRole('button', { name: /collapse sidebar/i });
     expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
     await user.click(collapseButton);
 
     expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    expect(within(sidebar!).queryByText('COMPANY_OWNER')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /expand sidebar/i })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
 
     await user.click(screen.getByRole('button', { name: /open workspace navigation/i }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const drawer = screen.getByRole('dialog');
+    expect(drawer).toBeInTheDocument();
+    expect(within(drawer).getByText('COMPANY_OWNER')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /employee workspace mobile navigation/i })).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
@@ -162,9 +169,22 @@ describe('Phase 15.2/15.3 Application Layouts & Route Isolation', () => {
     expect(hrefs.some((href) => href.startsWith('/platform'))).toBe(false);
   });
 
+  it('displays non-owner and multiple company roles under Enterprise Inventory in the top-left sidebar', async () => {
+    renderAtRoute('/', { roles: ['WAREHOUSE_STAFF', 'SALES_STAFF_CASHIER'] });
+
+    const sidebar = document.querySelector('aside');
+    expect(sidebar).not.toBeNull();
+    expect(within(sidebar!).getByText('Enterprise Inventory')).toBeInTheDocument();
+    expect(within(sidebar!).getByText('WAREHOUSE_STAFF, SALES_STAFF_CASHIER')).toBeInTheDocument();
+  });
+
   it('renders distinct Platform Administration layout under /platform/* isolated from employee and portal routes', async () => {
     const user = userEvent.setup();
     renderAtRoute('/platform', { actorType: 'SUPER_ADMIN' });
+
+    const sidebar = document.querySelector('aside');
+    expect(sidebar).not.toBeNull();
+    expect(within(sidebar!).getByText('SUPER_ADMINISTRATOR')).toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: /platform administration/i })).toBeInTheDocument();
     expect(screen.getByText('PLATFORM ADMINISTRATION MODE')).toBeInTheDocument();

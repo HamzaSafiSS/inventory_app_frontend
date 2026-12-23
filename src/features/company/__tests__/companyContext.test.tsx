@@ -370,5 +370,70 @@ describe('Phase 15.3 Multi-Company Context & Switching', () => {
     await user.click(createAdminBtn);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
+
+  it('displays only Active Company and company name for Company Administrator without role badges, memberships, or owner creation actions', async () => {
+    const user = userEvent.setup();
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/'] });
+    render(
+      <AppProviders
+        queryClient={createTestQueryClient()}
+        disableAutoRestore
+        employeeAuthInitialState={{
+          status: 'authenticated',
+          accessToken: 'jwt-admin',
+          user: {
+            id: 'u-admin',
+            fullName: 'Admin User',
+            email: 'admin@example.com',
+            phoneNumber: null,
+            actorType: 'INTERNAL_USER',
+            accountStatus: 'ACTIVE',
+            emailVerified: true,
+            companyOwner: false,
+          },
+          activeCompany: {
+            companyId: 'comp-atc',
+            companyCode: 'ATC',
+            companyName: 'Addis Tech Ltd',
+            membershipId: 'mem-admin',
+            roles: ['COMPANY_ADMINISTRATOR'],
+            permissions: [PERMISSIONS.COMPANY_VIEW],
+            companyWideLocationAccess: true,
+            allowedBranchIds: [],
+            allowedWarehouseIds: [],
+          },
+          memberships: [
+            {
+              membershipId: 'mem-admin',
+              companyId: 'comp-atc',
+              companyCode: 'ATC',
+              companyName: 'Addis Tech Ltd',
+              companyStatus: 'ACTIVE',
+              membershipStatus: 'ACTIVE',
+              joinedAt: '2026-01-01T00:00:00Z',
+              roles: ['COMPANY_ADMINISTRATOR'],
+            },
+          ],
+          permissions: [PERMISSIONS.COMPANY_VIEW],
+          requiresCompanySelection: false,
+        }}
+      >
+        <RouterProvider router={router} />
+      </AppProviders>
+    );
+
+    await user.click(screen.getAllByRole('button', { name: /switch active company/i })[0]);
+
+    const popover = screen.getByRole('dialog');
+    const scoped = within(popover);
+    const activeLabel = scoped.getByText('Active Company');
+    const companyName = scoped.getByText('Addis Tech Ltd');
+
+    expect(activeLabel.compareDocumentPosition(companyName) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scoped.queryByText('COMPANY_ADMINISTRATOR')).not.toBeInTheDocument();
+    expect(scoped.queryByText(/authorized memberships/i)).not.toBeInTheDocument();
+    expect(scoped.queryByRole('button', { name: /create company administrator/i })).not.toBeInTheDocument();
+    expect(scoped.queryByRole('button', { name: /create new company/i })).not.toBeInTheDocument();
+  });
 });
 
