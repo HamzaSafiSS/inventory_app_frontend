@@ -48,6 +48,7 @@ import {
   InventoryAdjustmentsPage,
   InventoryBalancesPage,
   NotificationsPage,
+  OrganizationPage,
   PaymentsPage,
   PlatformCompaniesPage,
   PlatformUsersPage,
@@ -410,7 +411,9 @@ export const appRoutes = [
               PERMISSIONS.LOCATION_ASSIGNMENT_VIEW,
             ]}
           >
-            <ModuleRoutePlaceholderPage title="Organization" />
+            <RouteSuspense>
+              <OrganizationPage />
+            </RouteSuspense>
           </RequireEmployeeAuth>
         ),
       },

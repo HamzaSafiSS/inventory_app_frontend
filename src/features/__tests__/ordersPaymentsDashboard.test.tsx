@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -133,6 +133,8 @@ describe('Phase 15.4 Dashboard, Sales Orders, and Payments', () => {
     expect((await screen.findAllByText('SO-2026-009')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/platform foundation/i).length).toBeGreaterThan(0);
     expect(screen.getByText('ETB')).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(within(main).queryByText('COMPANY_OWNER')).not.toBeInTheDocument();
   });
 
   it('enforces atomic order confirmation rule and blocks post-dispatch cancellation on SalesOrderDetailPage', async () => {

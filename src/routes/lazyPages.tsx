@@ -83,6 +83,11 @@ export const CompanyUsersPage = lazy(() =>
     default: m.CompanyUsersPage,
   }))
 );
+export const OrganizationPage = lazy(() =>
+  import('../features/organization/OrganizationPage').then((m) => ({
+    default: m.OrganizationPage,
+  }))
+);
 export const PortalOrdersPage = lazy(() =>
   import('../features/portal/PortalOrdersPage').then((m) => ({ default: m.PortalOrdersPage }))
 );

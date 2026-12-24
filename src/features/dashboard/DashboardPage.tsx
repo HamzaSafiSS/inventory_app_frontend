@@ -228,11 +228,6 @@ export function DashboardPage() {
             ? `Welcome back, ${user.fullName} — ${activeCompany.companyName} (${scopeLabel})`
             : 'Enterprise inventory and order fulfillment operations'
         }
-        badge={
-          activeCompany?.roles[0] ? (
-            <StatusBadge label={activeCompany.roles[0]} tone="info" />
-          ) : undefined
-        }
         className="mb-0"
         actions={
           primaryCta ? (

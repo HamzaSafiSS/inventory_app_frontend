@@ -238,6 +238,33 @@ export interface OrganizationHierarchyBranchView {
   warehouses: WarehouseView[];
 }
 
+export interface CreateBranchCommand {
+  branchCode: string;
+  branchName: string;
+  address?: string;
+  phoneNumber?: string;
+}
+
+export interface UpdateBranchCommand {
+  branchName?: string;
+  address?: string;
+  phoneNumber?: string;
+  status?: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface CreateWarehouseCommand {
+  branchId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  address?: string;
+}
+
+export interface UpdateWarehouseCommand {
+  warehouseName?: string;
+  address?: string;
+  status?: 'ACTIVE' | 'INACTIVE';
+}
+
 export interface LocationAssignmentSpec {
   assignmentType: 'BRANCH' | 'WAREHOUSE';
   branchId?: string;
