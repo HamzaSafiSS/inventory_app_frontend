@@ -162,20 +162,25 @@ describe('OrganizationPage Branch & Warehouse Management', () => {
     await user.click(within(branchDialog).getByRole('button', { name: /^create branch$/i }));
 
     await waitFor(() => {
-      expect(createBranchSpy).toHaveBeenCalledWith({
-        branchCode: 'MAIN',
-        branchName: 'Main Addis Branch',
-        phoneNumber: '+251115550000',
-        address: 'Bole Sub-City',
-      });
+      expect(createBranchSpy).toHaveBeenCalledWith(
+        {
+          branchCode: 'MAIN',
+          branchName: 'Main Addis Branch',
+          phoneNumber: '+251115550000',
+          address: 'Bole Sub-City',
+        },
+        expect.anything()
+      );
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Main Addis Branch')).toBeInTheDocument();
+      expect(within(screen.getByRole('table')).getByText('Main Addis Branch')).toBeInTheDocument();
     });
 
     // Click row action "Add Warehouse" on the newly created branch
-    await user.click(screen.getByRole('button', { name: /add warehouse/i }));
+    await user.click(
+      within(screen.getByRole('table')).getByRole('button', { name: /add warehouse/i })
+    );
     const whDialog = screen.getByRole('dialog', { name: /create warehouse/i });
 
     // Parent branch should already be pre-selected
@@ -187,18 +192,22 @@ describe('OrganizationPage Branch & Warehouse Management', () => {
     await user.click(within(whDialog).getByRole('button', { name: /^create warehouse$/i }));
 
     await waitFor(() => {
-      expect(createWarehouseSpy).toHaveBeenCalledWith({
-        branchId: 'br-main',
-        warehouseCode: 'WH-01',
-        warehouseName: 'Central Warehouse',
-        address: 'Industrial Zone',
-      });
+      expect(createWarehouseSpy).toHaveBeenCalledWith(
+        {
+          branchId: 'br-main',
+          warehouseCode: 'WH-01',
+          warehouseName: 'Central Warehouse',
+          address: 'Industrial Zone',
+        },
+        expect.anything()
+      );
     });
 
     // Switches to Warehouses tab and renders the created warehouse with parent branch name
     await waitFor(() => {
-      expect(screen.getByText('Central Warehouse')).toBeInTheDocument();
-      expect(screen.getByText(/Main Addis Branch/)).toBeInTheDocument();
+      const warehousesTable = screen.getByRole('table');
+      expect(within(warehousesTable).getByText('Central Warehouse')).toBeInTheDocument();
+      expect(within(warehousesTable).getByText(/Main Addis Branch/)).toBeInTheDocument();
     });
   });
 
@@ -238,11 +247,15 @@ describe('OrganizationPage Branch & Warehouse Management', () => {
     renderOrganizationRoute(OWNER_AUTH);
 
     await waitFor(() => {
-      expect(screen.getByText('Addis Branch')).toBeInTheDocument();
+      expect(within(screen.getByRole('table')).getByText('Addis Branch')).toBeInTheDocument();
     });
 
     // Open RowActions overflow menu on branch row -> Edit Branch
-    await user.click(screen.getByRole('button', { name: /more actions for addis branch/i }));
+    await user.click(
+      within(screen.getByRole('table')).getByRole('button', {
+        name: /more actions for addis branch/i,
+      })
+    );
     await user.click(screen.getByRole('menuitem', { name: /edit branch/i }));
 
     const editDialog = screen.getByRole('dialog', { name: /edit branch/i });
@@ -260,7 +273,7 @@ describe('OrganizationPage Branch & Warehouse Management', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Addis HQ Branch')).toBeInTheDocument();
+      expect(within(screen.getByRole('table')).getByText('Addis HQ Branch')).toBeInTheDocument();
     });
   });
 
@@ -308,7 +321,7 @@ describe('OrganizationPage Branch & Warehouse Management', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Addis Branch')).toBeInTheDocument();
+      expect(within(screen.getByRole('table')).getByText('Addis Branch')).toBeInTheDocument();
     });
 
     expect(screen.queryByRole('button', { name: /create branch/i })).not.toBeInTheDocument();
